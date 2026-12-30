@@ -106,7 +106,8 @@ def workday(p):
             lieux = [d.get("location", "")] + (d.get("additionalLocations") or [])
             return {"description_html": d.get("jobDescription", ""), "lieu": ", ".join(x for x in lieux if x),
                     "url": d.get("externalUrl") or f"https://{host}/{site}{path}",
-                    "contrat": d.get("timeType", "")}
+                    "contrat": d.get("timeType", ""),
+                    "etranger": norm((d.get("country") or {}).get("descriptor") or "france") != "france"}
         res.append({"uid": path, "titre": o.get("title", ""), "lieu": o.get("locationsText", ""),
                     "url": f"https://{host}/{site}{path}", "publie_le": o.get("postedOn", ""), "detail": detail})
     return res
@@ -228,7 +229,149 @@ def flux_json(p):
     return res
 
 
-CONNECTEURS = {"smartrecruiters": smartrecruiters, "workday": workday, "teamtailor": teamtailor,
+# ---------------------------------------------------------------- Talentsoft (Framatome, EDF, CEA, ASNR…)
+
+MOIS_FR = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre",
+           "novembre", "décembre"]
+
+
+def _entete(duree="", debut=""):
+    """Durée et date de début officielles de la fiche, écrites en tête pour l'analyse des dates."""
+    lignes = []
+    if m := re.search(r"\d+", duree or ""):
+        lignes.append(f"<p>Durée du contrat : {m.group(0)} mois</p>")
+    if m := re.search(r"\b\d{1,2}[/-](\d{1,2})[/-](20\d\d)", debut or ""):
+        if 1 <= int(m.group(1)) <= 12:
+            lignes.append(f"<p>Début : {MOIS_FR[int(m.group(1)) - 1]} {m.group(2)}</p>")
+    return "".join(lignes)
+
+
+def _champs_talentsoft(soup):
+    """{intitulé du champ: (texte, html)} de la fiche (les offres « similaires » sont hors de cette zone)."""
+    champs = {}
+    for h in (soup.find(id="contenu-ficheoffre") or soup).find_all("h3"):
+        morceaux = []
+        for x in h.next_siblings:
+            if getattr(x, "name", None) in ("h2", "h3"):
+                break
+            morceaux.append(x)
+        texte = " ".join(x.get_text(" ", strip=True) if hasattr(x, "get_text") else str(x).strip() for x in morceaux)
+        champs.setdefault(norm(h.get_text(strip=True)), (texte.strip(), "".join(str(x) for x in morceaux)))
+    return champs
+
+
+def talentsoft(p):
+    """p = {"base": site Talentsoft, "contrat": identifiant du contrat « Stage »,
+            "ignorer_ref": regex des références à ignorer (offres publiées aussi par une autre entreprise suivie)}"""
+    base = p["base"].rstrip("/")
+    ignorer = re.compile(p["ignorer_ref"]) if p.get("ignorer_ref") else None
+    res, vus = [], set()
+    for n in range(1, p.get("pages", 60) + 1):
+        soup = BeautifulSoup(_get(f"{base}/offre-de-emploi/liste-offres.aspx", params={
+            "facet_Contract": p["contrat"], "LCID": 1036, "page": n, "mode": "layer"}).text, "html.parser")
+        nouvelles = 0
+        for carte in soup.select(".ts-offer-card"):
+            a = carte.find("a", href=re.compile(r"_\d+\.aspx"))
+            if not a:
+                continue
+            uid = re.search(r"_(\d+)\.aspx", a["href"]).group(1)
+            if uid in vus:
+                continue
+            vus.add(uid)
+            nouvelles += 1
+            infos = [li.get_text(" ", strip=True) for li in carte.select("li")]
+            ref = next((i for i in infos if i.startswith("Réf")), "")
+            if ignorer and ignorer.search(ref):
+                continue
+            url = urljoin(base, a["href"].split("?")[0])
+
+            def detail(url=url):
+                c = _champs_talentsoft(BeautifulSoup(_get(url, params={"LCID": 1036}).text, "html.parser"))
+
+                def champ(*debuts):
+                    return next((v[0] for k, v in c.items() if v[0] and k.startswith(debuts)), "")
+
+                corps = "".join(f"<h3>{titre}</h3>{v[1]}" for titre, cles in (
+                    ("Missions", ("sujet de stage", "description de la mission", "description de l'offre",
+                                  "description du poste", "mission")),
+                    ("Contexte", ("contexte", "environnement /")),
+                    ("Outils et méthodes", ("moyens",)),
+                    ("Profil", ("profil", "niveau d'etudes", "niveau de formation", "diplome", "formation",
+                                "specialisation du diplome", "competences")))
+                    for k, v in c.items() if v[0] and k.startswith(cles))
+                lieu = champ("localisation du poste")
+                ville = champ("ville") or champ("site") or champ("lieu")
+                societe = champ("societe")
+                if societe and norm(societe) in ("edf", "edf sa", "electricite de france", "autres filiales"):
+                    societe = ""
+                return {"description_html": _entete(champ("duree"), champ("date souhaitee", "disponibilite",
+                                                                          "date de debut du", "date de prise"))
+                        + corps,
+                        "lieu": ", ".join(x for x in (ville, lieu.replace("Europe, ", "")) if x),
+                        "etranger": "france" not in norm(lieu),  # fiche en allemand ou en anglais : pas de lieu en français
+                        "entreprise": societe}
+
+            res.append({"uid": uid, "titre": a.get_text(" ", strip=True), "url": url, "lieu": "", "contrat": "Stage",
+                        "publie_le": next((i for i in infos if re.fullmatch(r"\d\d/\d\d/\d{4}", i)), ""),
+                        "detail": detail})
+        if not nouvelles:
+            break
+    if not vus:  # page vide ou mise en page changée : à signaler, plutôt que de retirer toutes les offres
+        raise ValueError("aucune offre lue sur Talentsoft")
+    return res
+
+
+# ---------------------------------------------------------------- Avature (Orano)
+
+def avature(p):
+    """p = {"url": page SearchJobs avec le mot-clé stage}. Garde les offres dont le contrat est « Stage »."""
+    res, vus = [], set()
+    for n in range(p.get("pages", 80)):
+        soup = BeautifulSoup(_get(p["url"], params={"jobRecordsPerPage": 6, "jobOffset": 6 * n}).text, "html.parser")
+        nouvelles = 0
+        for art in soup.select("article.article--result"):
+            a = art.find("a", href=re.compile(r"/JobDetail/"))
+            if not a:
+                continue
+            url = a["href"].split("?")[0]
+            uid = url.rstrip("/").split("/")[-1]
+            if uid in vus:
+                continue
+            vus.add(uid)
+            nouvelles += 1
+
+            def zone(nom, art=art):
+                z = art.select_one(f".list-item-{nom}")
+                return z.get_text(" ", strip=True) if z else ""
+
+            if "stage" not in norm(zone("jobTypeOfEmployment")):
+                continue
+
+            def detail(url=url):
+                s = BeautifulSoup(_get(url).text, "html.parser")
+                c, corps = {}, []
+                for f in s.select(".article__content__view__field"):
+                    lab = f.select_one(".article__content__view__field__label")
+                    val = f.select_one(".article__content__view__field__value")
+                    if lab and val:
+                        c[norm(lab.get_text(" ", strip=True))] = val.get_text(" ", strip=True)
+                    if val and len(val.get_text(strip=True)) > 150:
+                        corps.append((f"<h3>{lab.get_text(strip=True)}</h3>" if lab else "") + str(val))
+                lieu = ", ".join(x for x in (c.get("ville"), c.get("region"), c.get("pays")) if x)
+                duree = next((v for k, v in c.items() if k.startswith("duree")), "")
+                return {"description_html": _entete(duree, c.get("date de debut souhaitee", "")) + "".join(corps),
+                        "lieu": lieu, "etranger": bool(c.get("pays")) and norm(c["pays"]) != "france"}
+
+            res.append({"uid": uid, "titre": a.get_text(" ", strip=True), "url": url, "lieu": zone("location"),
+                        "contrat": "Stage", "publie_le": zone("posted").replace("Publiée ", ""), "detail": detail})
+        if not nouvelles:
+            break
+    if not vus:
+        raise ValueError("aucune offre lue sur Avature")
+    return res
+
+
+CONNECTEURS = {"talentsoft": talentsoft, "avature": avature, "smartrecruiters": smartrecruiters, "workday": workday, "teamtailor": teamtailor,
                "greenhouse": greenhouse, "lever": lever, "html": html, "flux_json": flux_json}
 
 

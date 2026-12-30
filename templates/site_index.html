@@ -41,14 +41,21 @@
   <div class="stats" id="stats"></div>
   <div class="filtres">
     <input type="search" id="f-texte" placeholder="Rechercher (titre, mission, entreprise…)">
+    <select id="f-secteur"><option value="">Tous les secteurs</option></select>
+    <select id="f-zone">
+      <option value="idf">Toute l'Île-de-France</option>
+      <option value="paris">Paris / La Défense / 92</option>
+    </select>
     <select id="f-entreprise">
       <option value="">Toutes les entreprises</option>
       {% for e in entreprises %}<option value="{{ e.id }}">{{ e.nom }}</option>{% endfor %}
     </select>
     <select id="f-compat">
-      <option value="utiles">Compatibles + à vérifier</option>
-      <option value="ok">Compatibles seulement</option>
-      <option value="toutes">Toutes (y compris 6 mois)</option>
+      <option value="utiles">Toutes durées (3 ou 6 mois)</option>
+      <option value="ok">3 mois, mai – juil.</option>
+      <option value="courtes">3-4 mois ou non précisé</option>
+      <option value="long">Stages de 5-6 mois</option>
+      <option value="toutes">Tout, même dates dépassées</option>
     </select>
     <select id="f-mois"><option value="">Tous les mois de début</option></select>
     <select id="f-suivi">
@@ -58,6 +65,7 @@
       <option value="">Tous les suivis</option>
     </select>
   </div>
+  <p class="sous" id="nb"></p>
   <div class="liste" id="liste"></div>
 
   <details class="bloc" id="bloc-moi">
@@ -114,17 +122,39 @@ const moisDe = o => o.compat.debut_mois ? String(o.compat.debut_mois) : 'np';
     `<option value="${k}">Début : ${k === 'np' ? 'non précisé' : MOIS[k - 1]} (${n[k]})</option>`).join(''));
 })();
 
+const ZONES = {paris: ['ok', 'idf', 'inconnu'], idf: ['ok', 'idf', 'inconnu', 'region']};
+const dansZone = (o, z) => !ZONES[z] || ZONES[z].includes(o.lieu_statut);
+const bonneDuree = (o, c) => { const s = o.compat.statut;
+  return c === 'toutes' || (c === 'utiles' ? s !== 'ko' : c === 'courtes' ? !['ko', 'long'].includes(s) : s === c); };
+// Secteurs et entreprises : le nombre d'offres tient compte de la zone et de la durée choisies.
+function compteurs() {
+  const z = $('f-zone').value, c = $('f-compat').value, sec = $('f-secteur'), choisi = sec.value;
+  const base = OFFRES.filter(o => o.en_ligne !== false && dansZone(o, z) && bonneDuree(o, c));
+  sec.innerHTML = `<option value="">Tous les secteurs (${base.length})</option>` + Object.keys(DOM).map(d =>
+    `<option value="${d}">${DOM[d]} (${base.filter(o => d in o.domaines).length})</option>`).join('');
+  sec.value = choisi;
+  [...$('f-entreprise').options].forEach(op => { if (!op.value) return;
+    op.dataset.nom ??= op.textContent;
+    op.textContent = `${op.dataset.nom} (${base.filter(o => o.entreprise_id === op.value && (!choisi || choisi in o.domaines)).length})`; });
+}
+// Les filtres choisis sont gardés d'une visite à l'autre.
+const FILTRES = ['f-secteur', 'f-zone', 'f-compat'];
+try { const f = JSON.parse(localStorage.getItem('filtres') || '{}'); compteurs();
+  FILTRES.forEach(i => { if (f[i] != null && [...$(i).options].some(op => op.value === f[i])) $(i).value = f[i]; }); } catch (e) {}
+const garderFiltres = () => { try { localStorage.setItem('filtres', JSON.stringify(Object.fromEntries(FILTRES.map(i => [i, $(i).value])))); } catch (e) {} };
+
 function filtrer() {
+  const sec = $('f-secteur').value, z = $('f-zone').value;
   const t = $('f-texte').value.toLowerCase(), e = $('f-entreprise').value, c = $('f-compat').value, s = $('f-suivi').value, mo = $('f-mois').value;
   return OFFRES.filter(o => (!e || o.entreprise_id === e) && (!mo || moisDe(o) === mo) && (!s || suiviDe(o) === s) &&
-    (c === 'toutes' || (c === 'ok' ? o.compat.statut === 'ok' : o.compat.statut !== 'ko')) &&
+    bonneDuree(o, c) && dansZone(o, z) && (!sec || sec in o.domaines) &&
     (!t || (o.titre + ' ' + o.entreprise + ' ' + o.but + ' ' + o.missions.join(' ')).toLowerCase().includes(t)));
 }
 
 function stats() {
   $('stats').innerHTML = [
     [OFFRES.length, 'stages en ligne'],
-    [OFFRES.filter(o => o.compat.statut === 'ok').length, 'compatibles'],
+    [OFFRES.filter(o => o.compat.statut === 'ok').length, 'de 3 mois, mai–juil.'],
     [OFFRES.filter(estNouvelle).length, 'nouveaux (3 j)'],
     [OFFRES.filter(o => suiviDe(o) === 'postule').length, 'candidatures'],
   ].map(([n, l]) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('');
@@ -164,6 +194,7 @@ function carte(o) {
 
 function afficher() {
   const l = filtrer();
+  $('nb').textContent = `${l.length} offre${l.length > 1 ? 's' : ''}`;
   $('liste').innerHTML = l.length ? l.map(carte).join('') : '<div class="vide">Aucune offre avec ces filtres.</div>';
 }
 
@@ -173,7 +204,8 @@ $('liste').addEventListener('change', e => {
   ecrire('suivi', suivi);
   stats(); afficher();
 });
-['f-texte', 'f-entreprise', 'f-compat', 'f-mois', 'f-suivi'].forEach(i => $(i).addEventListener('input', afficher));
+FILTRES.forEach(i => $(i).addEventListener('input', () => { compteurs(); garderFiltres(); }));
+['f-secteur', 'f-zone', 'f-texte', 'f-entreprise', 'f-compat', 'f-mois', 'f-suivi'].forEach(i => $(i).addEventListener('input', afficher));
 
 // Coordonnées : saisies une fois, gardées dans ce navigateur.
 const moi = lire('cv_coordonnees', {lignes: [], photo: null});
@@ -197,7 +229,7 @@ $('moi-enregistrer').addEventListener('click', () => {
 });
 if (!(moi.lignes || []).length) $('bloc-moi').open = true;
 
-stats(); afficher();
+compteurs(); stats(); afficher();
 </script>
 </body>
 </html>

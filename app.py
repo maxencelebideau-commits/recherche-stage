@@ -52,7 +52,7 @@ def accueil():
     # Règles d'analyse à jour, même pour les offres déjà enregistrées.
     liste = [o for o in map(verifier.rafraichir, stockage.offres().values())
              if verifier.a_afficher(o) and o["entreprise_id"] in ents]
-    ordre = {"ok": 0, "proche": 1, "inconnu": 2, "ko": 3}
+    ordre = {"ok": 0, "proche": 1, "inconnu": 2, "long": 3, "ko": 4}
     liste.sort(key=lambda o: o["trouve_le"], reverse=True)  # plus récentes d'abord, à compatibilité égale
     liste.sort(key=lambda o: (not o["en_ligne"], ordre[o["compat"]["statut"]]))
     offres_js = [{k: o.get(k) for k in ("id", "entreprise", "entreprise_id", "titre", "url", "lieu", "lieu_statut",

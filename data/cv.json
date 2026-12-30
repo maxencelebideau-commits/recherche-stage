@@ -45,7 +45,7 @@
       ]
     },
     {
-      "nom": "CapCut / Canva",
+      "nom": "Canva",
       "detail": "",
       "themes": [
         "communication"
@@ -89,41 +89,35 @@
           ],
           "puces": [
             {
-              "texte": "Montage de portières sur une ligne d'assemblage automobile, au rythme de la chaîne.",
+              "texte": "Montage de portières sur une ligne d'assemblage automobile en grande série, au rythme de la chaîne.",
               "themes": [
                 "industrie",
                 "terrain"
               ]
             },
             {
-              "texte": "Immersion dans une usine de production en grande série : flux, organisation des postes et contraintes terrain (cadence, ergonomie, qualité).",
+              "texte": "Travail en équipe au contact des opérateurs et des chefs d'équipe, dans un environnement à fortes contraintes.",
               "themes": [
-                "industrie",
+                "equipe",
                 "qualite",
-                "logistique",
                 "terrain"
-              ]
-            },
-            {
-              "texte": "Travail en équipe au contact des opérateurs et des chefs d'équipe.",
-              "themes": [
-                "equipe"
               ]
             }
           ]
         },
         {
           "titre": "Gestionnaire de stock – Stage",
-          "org": "Acanthe, Rueil-Malmaison",
+          "org": "Acanthe, Rueil-Malmaison (92)",
           "date": "Juil. – Août 2022",
           "themes": [
             "logistique"
           ],
           "puces": [
             {
-              "texte": "Gestion des stocks de cartons et traitement des commandes en entrepôt.",
+              "texte": "Suivi des niveaux de stock et traitement des commandes en entrepôt ; rigueur dans la gestion des flux.",
               "themes": [
-                "logistique"
+                "logistique",
+                "qualite"
               ]
             }
           ]
@@ -132,8 +126,37 @@
     },
     {
       "id": "projet",
-      "titre": "Projet d'études",
+      "titre": "Projets",
       "items": [
+        {
+          "titre": "Projet d'application industrielle – EH2 : IA d'aide à la recherche de sites photovoltaïques",
+          "org": "École Centrale de Lyon – projet en équipe",
+          "date": "Sept. 2026 – Janv. 2027",
+          "themes": [
+            "energie",
+            "data",
+            "simulation",
+            "projet",
+            "equipe"
+          ],
+          "puces": [
+            {
+              "texte": "Développement d'un modèle de machine learning pour repérer des zones non exploitables par le secteur agricole et sans contrainte environnementale, adaptées à l'installation de panneaux photovoltaïques.",
+              "themes": [
+                "energie",
+                "data",
+                "simulation"
+              ]
+            },
+            {
+              "texte": "Constitution du jeu d'entraînement : exploitation des sites positifs fournis par EH2 et identification de faux positifs pour améliorer la précision du modèle.",
+              "themes": [
+                "data",
+                "qualite"
+              ]
+            }
+          ]
+        },
         {
           "titre": "Correction acoustique d'un amphithéâtre en plein air",
           "org": "École Centrale de Lyon – projet en équipe",
@@ -150,24 +173,19 @@
           ],
           "puces": [
             {
-              "texte": "Identification d'un problème d'écho gênant pour le public d'un amphithéâtre extérieur.",
+              "texte": "Diagnostic d'un problème d'écho et quantification par mesures sur site et simulation numérique (SketchUp, CATT-Acoustic, MATLAB).",
               "themes": [
                 "acoustique",
+                "mesure",
+                "simulation",
+                "terrain",
                 "conseil"
               ]
             },
             {
-              "texte": "Quantification du phénomène par mesures acoustiques sur site et par simulation numérique : modélisation 3D sous SketchUp, simulation sous CATT-Acoustic, traitement des données sous MATLAB.",
+              "texte": "Analyse des données, conception et mise en place de solutions correctives fonctionnelles.",
               "themes": [
-                "mesure",
-                "simulation",
                 "data",
-                "terrain"
-              ]
-            },
-            {
-              "texte": "Conception et mise en place de solutions correctives fonctionnelles.",
-              "themes": [
                 "mecanique",
                 "batiment",
                 "projet"
@@ -182,8 +200,8 @@
       "titre": "Engagement associatif",
       "items": [
         {
-          "titre": "Responsable site – Week-end d'intégration",
-          "org": "Association Centrale Lyon",
+          "titre": "Responsable site – Section week-end d'intégration",
+          "org": "BDE Centrale Lyon, Écully",
           "date": "Déc. 2025 – en cours",
           "themes": [
             "projet",
@@ -193,24 +211,25 @@
           ],
           "puces": [
             {
-              "texte": "Recherche du lieu, négociation et signature du contrat d'hébergement du WEI.",
+              "texte": "Recherche du lieu, négociation et signature du contrat d'hébergement pour un événement de plus de 750 participants.",
               "themes": [
-                "negociation"
+                "negociation",
+                "projet"
               ]
             },
             {
-              "texte": "Événement de plus de 750 participants ; coordination avec les pôles communication et logistique.",
+              "texte": "Coordination avec les pôles communication et logistique.",
               "themes": [
-                "projet",
                 "equipe",
-                "logistique"
+                "logistique",
+                "communication"
               ]
             }
           ]
         },
         {
-          "titre": "Membre du Bureau des Sports",
-          "org": "Centrale Lyon",
+          "titre": "Membre du bureau – Bureau des Sports",
+          "org": "Centrale Lyon, Écully",
           "date": "Fév. 2026 – en cours",
           "themes": [
             "budget",
@@ -219,15 +238,22 @@
           ],
           "puces": [
             {
-              "texte": "Gestion administrative et financière de 18 clubs sportifs (10 à 50 membres chacun).",
+              "texte": "Gestion administrative et financière de 18 clubs sportifs (10 à 50 membres chacun) : suivi des budgets et des dépenses.",
               "themes": [
                 "budget"
               ]
             },
             {
-              "texte": "Organisation d'événements sportifs inter-associations.",
+              "texte": "Création de nouveaux clubs sportifs.",
               "themes": [
                 "projet"
+              ]
+            },
+            {
+              "texte": "Organisation d'événements sportifs inter-associations.",
+              "themes": [
+                "projet",
+                "equipe"
               ]
             }
           ]
@@ -246,24 +272,25 @@
           "themes": [],
           "puces": [
             {
-              "texte": "Formation d'ingénieur généraliste : sciences de l'ingénieur, numérique, gestion de projet.",
+              "texte": "Enseignements : mathématiques appliquées, numérique, sciences de l'ingénieur, gestion de projet.",
               "themes": [
-                "projet",
-                "mecanique",
-                "energie"
+                "simulation",
+                "projet"
               ]
             }
           ]
         },
         {
-          "titre": "Classe préparatoire TSI",
+          "titre": "Classe préparatoire aux grandes écoles (CPGE) – TSI",
           "org": "CPGE, Rueil-Malmaison",
           "date": "Sept. 2023 – Juil. 2025",
           "themes": [],
           "puces": [
             {
-              "texte": "Mathématiques, physique, sciences de l'ingénieur et philosophie ; préparation aux concours des grandes écoles d'ingénieurs.",
-              "themes": []
+              "texte": "Mathématiques, physique, sciences de l'ingénieur ; admission à l'École Centrale de Lyon.",
+              "themes": [
+                "mecanique"
+              ]
             }
           ]
         }

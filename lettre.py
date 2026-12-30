@@ -54,6 +54,12 @@ APPORTS = {
     "logistique": "la gestion des flux et des stocks",
 }
 
+# Durée du stage : (dans une phrase, entre parenthèses).
+DUREES = {
+    3: ("trois mois, de mai à juillet 2027", "3 mois, mai – juillet 2027"),
+    6: ("six mois, à partir de mai 2027", "6 mois, à partir de mai 2027"),
+}
+
 MOTIVATION = {
     "energie": "La transition énergétique est un domaine qui m'attire particulièrement ; ce stage serait pour moi "
                "l'occasion de découvrir concrètement ses enjeux aux côtés de vos équipes.",
@@ -97,8 +103,142 @@ def _liste(elements):
     return ", ".join(elements[:-1]) + " et " + elements[-1] if len(elements) > 1 else elements[0]
 
 
-def generer(offre):
-    """Renvoie la lettre sous forme de paragraphes (texte brut) et la compatibilité avec le profil."""
+# ---------------------------------------------------------------- lettre « nucléaire »
+# Modèle : la lettre Framatome écrite et validée par Maxence (décembre 2026). Tous les faits viennent de lui.
+# Les cours de février à avril 2027 sont demandés mais pas confirmés : toujours « j'ai demandé ».
+
+# (motif cherché dans l'offre, « l'aborder par … », cours demandés à citer, rattachement à la sûreté)
+ANGLES = [
+    (r"machine learning|deep learning|intelligence artificielle|\bia\b|data scien\w+|apprentissage (?:automatique|profond)|"
+     r"donnees|big data|power ?bi", "la donnée et les outils numériques", ["de machine learning"], False),
+    (r"materiaux?|metallurgi\w*|soudage|soudures?|corrosion|fissur\w*|rupture|fatigue|grenaillage|alliages?|aciers?",
+     "les matériaux", ["de choix des matériaux"], True),
+    (r"calculs?|simulation\w*|modelisation\w*|elements finis|cfd|thermohydrauli\w*|neutroni\w*|thermomecani\w*|"
+     r"dimensionnement|vibrat\w*|sismi\w*", "le calcul", [], True),
+    (r"genie civil|geotechni\w*|beton|sols?|fondations?", "le génie civil", ["de mécanique des sols"], True),
+    (r"electri\w*|controle.commande|automatis\w*|reseaux?", "les systèmes électriques", ["de réseaux électriques"], True),
+    (r"surete|radioprotection|risques?|criticite|agressions?|accident\w*", "la sûreté", [], False),
+    (r"essais?|mesures?|instrumentation|capteurs?|laboratoire|experimenta\w*", "l'expérimentation", [], True),
+    (r"projets?|planning|pilotage|pmo|couts?|contrats?|achats?|budget\w*|supply|logisti\w*",
+     "la gestion de projet", [], False),
+    (r"production|methodes|usine|atelier|fabrication|maintenance|qualite|lean|amelioration continue",
+     "la réalité industrielle", [], False),
+]
+
+ACOUSTIQUE = ("Lors d'un projet en équipe à Centrale Lyon, j'ai quantifié un problème acoustique par des mesures sur site "
+              "et une simulation numérique, avec un traitement des données sous MATLAB : une première expérience de "
+              "confrontation d'un modèle à la réalité.")
+NUMERIQUE = ("Grâce à un projet de mathématiques mené l'an dernier, je suis également en mesure d'utiliser des méthodes "
+             "numériques : schémas d'Euler, Runge-Kutta d'ordre 4 et descente de gradient.")
+EH2_COURT = "Avec EH2, j'ai participé à un projet pour aider à trouver des sites adaptés aux parcs photovoltaïques."
+EH2_IA = ("Avec EH2, j'ai participé en équipe à un projet d'intelligence artificielle pour aider à trouver des sites "
+          "adaptés aux parcs photovoltaïques : j'y ai appris à partir d'un besoin concret pour construire un outil, "
+          "puis à en évaluer les résultats.")
+ORGANISATION = ("Membre du bureau du Bureau des Sports et responsable site pour le week-end d'intégration de Centrale "
+                "Lyon, j'ai appris à coordonner une équipe et à communiquer avec des publics variés.")
+STELLANTIS = ("Mon stage ouvrier chez Stellantis, à l'usine de Poissy, m'a montré les exigences de qualité et de rigueur "
+              "d'un site industriel.")
+ANGLAIS = "Enfin, mon niveau d'anglais (B2 – C1) me permettra de travailler sur une documentation technique en anglais."
+
+
+def _angles(offre):
+    """Angles de l'offre, du plus au moins présent (une mention dans le titre pèse beaucoup plus)."""
+    titre = analyse.norm(offre["titre"])
+    texte = analyse.norm(" ".join([offre.get("but") or ""] + (offre.get("missions") or [])))
+    notes = []
+    for i, (motif, *reste) in enumerate(ANGLES):
+        rx = re.compile(r"\b(?:" + motif + r")\b")
+        n = 5 * len(rx.findall(titre)) + min(4, len(rx.findall(texte)))
+        if n:
+            notes.append((-n, i, reste))
+    return [r for _, _, r in sorted(notes, key=lambda x: x[:2])]
+
+
+# Une mission citée commence par une action (verbe à l'infinitif ou nom d'action), pas par une phrase de présentation.
+ACTION_RE = re.compile(
+    r"(?:\d[.)] ?|l[ea] |les |l.)?(?:(?!premier|dernier|leader|atelier|chantier|metier|entre |votre |notre |autre )"
+    r"\w{3,}(?:er|ir|ire|dre|tre)\b|(?:re)?(?:analyse|etude|calcul|mise en|suivi|developpement|dimensionnement|"
+    r"traitement|recherche|redaction|pilotage|depouillement)\b|\w{4,}(?:ation|ition|isation|ution|ction)\b)")
+BOILERPLATE_RE = re.compile(r"enquete administrative|candidat|collaborateurs? du|habilitation|handicap|rejoi|vimeo|"
+                            r"recrut|gratification|teletravail|integrer|introduire le sujet|bibliographi|etat de l.art|"
+                            r"decouvrir|formation|respecter|promouvoir|consignes|charte|portefeuille|connaissances|participer a la vie|bac ?\+")
+
+
+def _mission_nucleaire(offre):
+    """La mission de l'offre la plus parlante, citée telle quelle ; rien si aucune n'est assez nette."""
+    motifs = [re.compile(r"\b(?:" + a[0] + r")\b") for a in ANGLES]
+    choix = []
+    for i, m in enumerate(offre.get("missions") or []):
+        n = analyse.norm(m).strip(" -•*·")
+        if not 35 <= len(m) <= 140 or m.rstrip().endswith((":", "…", "...", "?", "(")) or n.count("(") != n.count(")"):
+            continue
+        if not ACTION_RE.match(n) or BOILERPLATE_RE.search(n):
+            continue
+        choix.append((-sum(1 for rx in motifs if rx.search(n)), i, m))
+    if not choix:
+        return ""
+    return re.sub(r"^\d[.)]\s*", "", _citation(min(choix)[2]))
+
+
+def _ville(offre):
+    v = re.sub(r"\s*\(.*?\)|\bcedex\b.*|\b\d{5}\b", "", (offre.get("lieu") or "").split(",")[0], flags=re.I).strip(" -")
+    if not v or len(v) > 30 or re.search(r"\d|france|/|cnpe|campus|centrale|\bsite\b", v, re.I):
+        return ""
+    v = v.replace("\u2011", "-")
+    if v.isupper() or v.islower():
+        v = re.sub(r"(?<=[ -])(Sur|Les|Le|La|En|De|Du|Lez)(?=[ -])", lambda m: m.group(0).lower(), v.title())
+    return re.sub(r"^Le ", "au ", v) if v.startswith("Le ") else "à " + v
+
+
+def _par(nom):
+    return {"CEA": "le CEA", "ASNR": "l'ASNR"}.get(nom, nom)
+
+
+def _paragraphes_nucleaire(offre, titre, periode):
+    angles = _angles(offre)
+    noms = [a[0] for a in angles]
+    nom, _, surete = angles[0] if angles else ("l'ingénierie", [], False)
+    donnees = "la donnée et les outils numériques" in noms[:2]
+    organisation = "la gestion de projet" in noms[:2]
+    technique = any(n in ("les matériaux", "le calcul", "le génie civil", "les systèmes électriques",
+                          "l'expérimentation", "la sûreté") for n in noms[:2]) or not noms
+
+    ville = _ville(offre)
+    p1 = (f"Élève-ingénieur généraliste en 2e année à l'École Centrale de Lyon, je vous adresse ma candidature pour le "
+          f"stage « {titre} », proposé {ville + ' ' if ville else ''}par {_par(offre['entreprise'])}. Je suis disponible pour "
+          f"un stage de {periode}.")
+
+    p2 = ["Je m'intéresse depuis longtemps à la production d'électricité."] + ([] if donnees else [EH2_COURT])
+    p2.append(f"Le nucléaire est un sujet qui m'attire depuis toujours, et ce stage me permettrait de l'aborder par {nom}"
+              + (", au service de la sûreté des installations." if surete else "."))
+    cours = ["d'ingénierie nucléaire"]
+    for a in angles[:2]:
+        cours += [c for c in a[1] if c not in cours]
+    p2.append(f"Pour le semestre de février à avril 2027, j'ai demandé {'les' if len(cours) > 1 else 'le'} cours "
+              f"{_liste(cours)}, que je serais heureux de mettre en pratique dans votre équipe.")
+    mission = _mission_nucleaire(offre)
+    if mission:
+        p2.append(f"Parmi les missions décrites, celle-ci retient particulièrement mon attention : « {mission} ».")
+
+    p3 = []
+    if donnees:
+        p3.append(EH2_IA)
+    if organisation:
+        p3.append(ORGANISATION)
+    if technique or not p3:
+        p3.append(ACOUSTIQUE)
+    if (technique or donnees) and not organisation:
+        p3.append(NUMERIQUE)
+    return [p1, " ".join(p2), " ".join(p3), f"{STELLANTIS} {ANGLAIS}",
+            "Je serais heureux de vous présenter ma motivation lors d'un entretien.",
+            "Je vous prie d'agréer, Madame, Monsieur, l'expression de mes salutations distinguées."]
+
+
+def generer(offre, duree=None, domaine=None):
+    """Renvoie la lettre sous forme de paragraphes (texte brut) et la compatibilité avec le profil.
+    duree : 3 (mai – juillet) ou 6 mois ; par défaut, celle de l'offre. domaine : impose la phrase de motivation."""
+    duree = duree or analyse.duree_conseillee(offre)
+    periode, periode_courte = DUREES[duree]
     _, infos = cv_adapt.adapter(offre, public=True)
     th = offre.get("themes") or analyse.themes_offre(offre["titre"], offre.get("texte", ""))
     doms = offre.get("domaines") or analyse.domaines(th)
@@ -106,9 +246,12 @@ def generer(offre):
     titre = titre[:1].upper() + titre[1:]
     entreprise = offre["entreprise"]
 
+    if (domaine or analyse.domaine_principal(doms)) == "nucleaire":
+        return _lettre(titre, periode_courte, _paragraphes_nucleaire(offre, titre, periode)), infos
+
     paragraphes = [
         f"Élève-ingénieur généraliste en 2e année à l'École Centrale de Lyon, je vous adresse ma candidature pour "
-        f"le stage « {titre} » au sein {_de(entreprise)}, pour une durée de trois mois, de mai à juillet 2027."]
+        f"le stage « {titre} » au sein {_de(entreprise)}, pour une durée de {periode}."]
 
     missions = _missions_a_citer(offre, th)
     if missions:
@@ -116,7 +259,7 @@ def generer(offre):
                            + _liste([f"« {m} »" for m in missions]) + ", ont retenu mon attention.")
     else:
         paragraphes.append("Votre offre a retenu toute mon attention.")
-    dom = max(doms, key=doms.get) if doms else None
+    dom = domaine or analyse.domaine_principal(doms)
     if dom in MOTIVATION:
         paragraphes[-1] += " " + MOTIVATION[dom]
 
@@ -143,13 +286,17 @@ def generer(offre):
         apports = [APPORTS["projet"], APPORTS["equipe"]]
     paragraphes[-1] += f" Ces expériences m'ont familiarisé avec {_liste(apports)}."
 
-    paragraphes.append("Disponible pour un stage de trois mois, de mai à juillet 2027, je serais heureux de vous "
+    paragraphes.append(f"Disponible pour un stage de {periode}, je serais heureux de vous "
                        "présenter plus en détail ma motivation lors d'un entretien.")
     paragraphes.append("Je vous prie d'agréer, Madame, Monsieur, l'expression de mes salutations distinguées.")
 
+    return _lettre(titre, periode_courte, paragraphes), infos
+
+
+def _lettre(titre, periode_courte, paragraphes):
     aujourd_hui = date.today()
     return {
-        "objet": f"Candidature – Stage « {titre} » (3 mois, mai – juillet 2027)",
+        "objet": f"Candidature – Stage « {titre} » ({periode_courte})",
         "date": f"Le {aujourd_hui.day} {MOIS[aujourd_hui.month - 1]} {aujourd_hui.year}",
         "paragraphes": paragraphes,
-    }, infos
+    }

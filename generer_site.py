@@ -31,7 +31,7 @@ def generer():
     # Règles d'analyse à jour, même pour les offres déjà enregistrées.
     offres = [o for o in map(verifier.rafraichir, (o for o in stockage.offres().values() if o["en_ligne"]))
               if verifier.a_afficher(o) and o["entreprise_id"] in ents]
-    ordre = {"ok": 0, "proche": 1, "inconnu": 2, "ko": 3}
+    ordre = {"ok": 0, "proche": 1, "inconnu": 2, "long": 3, "ko": 4}
     offres.sort(key=lambda o: o["trouve_le"], reverse=True)
     offres.sort(key=lambda o: ordre[o["compat"]["statut"]])
 

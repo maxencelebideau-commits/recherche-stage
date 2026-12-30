@@ -59,6 +59,7 @@ h1 { font-size: 20px; margin: 0 0 4px; }
 .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: var(--gris-fond); color: var(--gris); }
 .badge.ok { background: var(--vert-fond); color: var(--vert); }
 .badge.proche, .badge.inconnu { background: var(--orange-fond); color: var(--orange); }
+.badge.long { background: #e9e6f7; color: #56459b; }
 .badge.ko, .badge.hors { background: var(--rouge-fond); color: var(--rouge); }
 .badge.nouveau { background: var(--bleu); color: #fff; }
 .badge.dom { background: #e8f0fa; color: #2c5d91; }

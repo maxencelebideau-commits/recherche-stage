@@ -49,14 +49,25 @@ COMMUNES_92 = [
 ]
 ZONE_RE = re.compile(r"\b(paris|la defense|hauts-de-seine|" + "|".join(re.escape(c) for c in COMMUNES_92) + r")\b")
 CP_RE = re.compile(r"\b(75|92)\d{3}\b")
-HORS_PARIS_RE = re.compile(r"saclay|massy|orsay|palaiseau|marne-la-vallee|velizy|guyancourt|saint-quentin")
+HORS_PARIS_RE = re.compile(r"saclay|massy|orsay|palaiseau|marne-la-vallee|velizy|guyancourt|saint-quentin-en-yvelines|"
+                           r"essonne|yvelines|seine[- ]et[- ]marne|val[- ]d'oise|val[- ]de[- ]marne|"
+                           r"seine[- ]saint[- ]denis|\((77|78|91|93|94|95)\)|\b(77|78|91|93|94|95)\d{3}\b|"
+                           r"montigny.?le.?bretonneux|gif.sur.yvette|\blognes|villejuif|saint.denis\b|chatou|dam ile.de.france|"
+                           r"bruyeres.le.chatel|poissy|champagne.sur.seine|voisins.le.bretonneux|creteil|montreuil\b(?!.juigne)|"
+                           r"noisy|bobigny|cergy|evry|saint.ouen|montevrain")
+# Sites hors Île-de-France, parfois rattachés par erreur au siège (92) dans la fiche.
+HORS_IDF_RE = re.compile(r"cadarache|marcoule|saint.paul.lez.durance|grenoble|la hague|pierrelatte")
 
 
 def lieu_statut(lieu, texte=""):
-    """'ok' (Paris / 92), 'idf' (Île-de-France sans précision), 'inconnu' ou 'hors'."""
-    l = norm(lieu)
-    if l and HORS_PARIS_RE.search(l) and not re.search(r"\bparis\b(?!-saclay)", l.replace("paris-saclay", "")):
+    """'ok' (Paris / 92), 'idf' (Île-de-France sans précision), 'region' (reste de l'Île-de-France),
+    'inconnu' ou 'hors'."""
+    l = norm(lieu).replace("\u2011", "-")
+    if HORS_IDF_RE.search(l.split(",")[0]):
         return "hors"
+    if l and HORS_PARIS_RE.search(l) and not re.search(r"\bparis\b(?!-saclay)", l.replace("paris-saclay", "")) \
+            and "hauts-de-seine" not in l:
+        return "region"
     if ZONE_RE.search(l) or CP_RE.search(l):
         return "ok"
     if "ile-de-france" in l or "ile de france" in l:
@@ -69,7 +80,8 @@ def lieu_statut(lieu, texte=""):
     return "inconnu"
 
 
-LIEU_LABEL = {"ok": "Paris / 92", "idf": "Île-de-France", "inconnu": "Lieu non précisé", "hors": "Hors zone"}
+LIEU_LABEL = {"ok": "Paris / 92", "idf": "Île-de-France", "inconnu": "Lieu non précisé",
+              "region": "Île-de-France (hors Paris / 92)", "hors": "Ailleurs en France"}
 
 
 # ---------------------------------------------------------------- dates / durée
@@ -119,19 +131,20 @@ def debut(t):
 
 
 def compatibilite(titre, texte):
-    """Compatibilité avec un stage de 3 mois mai–juillet 2027.
-    statut : 'ok' | 'proche' | 'inconnu' | 'ko'."""
+    """Compatibilité avec un stage de 3 mois (mai–juillet 2027) ou de 6 mois.
+    statut : 'ok' (3 mois) | 'proche' | 'inconnu' | 'long' (stage de 5-6 mois, accepté aussi) | 'ko'."""
     t = norm(titre + "\n" + texte)
-    ds = durees(t)
+    officielle = re.search(r"duree du contrat : (\d+) mois", t)  # donnée par la fiche : prime sur le texte
+    ds = [(int(officielle.group(1)),) * 2] if officielle else durees(t)
     notes = []
     if any(lo <= 3 <= hi for lo, hi in ds):
         statut = "ok"
     elif any(lo <= 4 and hi >= 2 for lo, hi in ds):
         statut = "proche"
     elif ds:
-        statut = "ko"
+        statut = "long" if any(lo <= 7 for lo, _ in ds) else "ko"
     elif re.search(r"cesure|gap year|fin d.?etudes|\bpfe\b|\btfe\b|end of studies|final year", t):
-        statut = "ko"
+        statut = "long"
         notes.append("Stage de fin d'études / césure (souvent 6 mois)")
     elif re.search(r"2e annee|2eme annee|deuxieme annee|assistant ingenieur|stage d.?application|stage d.?ete|"
                    r"summer intern|stage court", t):
@@ -149,13 +162,18 @@ def compatibilite(titre, texte):
         notes.append(f"Début : {nom}{' ' + str(annee) if annee else ''}")
         if not (4 <= mois <= 6) and statut == "ok":
             statut = "proche"
-        if annee and annee < 2027 and statut in ("ok", "proche", "inconnu"):
+        if annee and annee < 2027 and statut in ("ok", "proche", "inconnu", "long"):
             statut = "ko"
     return {"statut": statut, "detail": " · ".join(notes), "debut_mois": mois}
 
 
 COMPAT_LABEL = {"ok": "Compatible mai–juil.", "proche": "À vérifier (durée/date proche)",
-                "inconnu": "Durée non précisée", "ko": "Incompatible (6 mois / dates)"}
+                "inconnu": "Durée non précisée", "long": "Stage long (5-6 mois)", "ko": "Dates incompatibles"}
+
+
+def duree_conseillee(offre):
+    """Durée à annoncer dans la lettre et le CV : 6 mois si l'offre est un stage long, 3 mois sinon."""
+    return 6 if (offre.get("compat") or {}).get("statut") == "long" else 3
 
 
 # ---------------------------------------------------------------- domaines et thèmes
@@ -196,15 +214,22 @@ THEMES = {
 }
 THEMES_RE = {k: re.compile(r"\b(" + v[1] + r")\b") for k, v in THEMES.items()}
 
-# Les trois familles de stages visées (filtre de pertinence).
+# Secteurs proposés dans le filtre (et filtre de pertinence). Le nucléaire est calculé à part.
 DOMAINES = {"energie": ["energie"], "conseil": ["conseil"],
             "industrie": ["industrie", "mecanique", "qualite", "logistique"]}
-DOMAINE_LABEL = {"energie": "Énergie", "conseil": "Conseil", "industrie": "Industrie / méca"}
+NUCLEAIRE_RE = re.compile(r"\b(nucleaires?|nuclear|electronucleaires?|epr ?2?|smr|radioprotection|neutroni\w+|"
+                          r"radioacti\w+|radionucleides?|combustibles? (?:nucleaires?|irradies?|uses?)|cnpe|demantelement|"
+                          r"actinides?|uranium|plutonium|"
+                          r"reacteurs? (?:a eau|rapides?|de recherche|experimenta\w+)|chaudieres? nucleaires?)\b")
+# Expressions qui suffisent à elles seules à classer l'offre dans le nucléaire.
+NUCLEAIRE_FORT_RE = re.compile(r"\b(centrales? nucleaires?|filiere nucleaire|production nucleaire|surete nucleaire|"
+                               r"centre nucleaire de production|programme epr ?2?|etudes nucleaires?)\b")
+DOMAINE_LABEL = {"nucleaire": "Nucléaire", "energie": "Énergie", "conseil": "Conseil", "industrie": "Industrie / méca"}
 
 HORS_SUJET_TITRE_RE = re.compile(
     r"\b(rh|ressources humaines|human resources|marketing|juriste|juridique|legal|comptab\w*|paie|payroll|"
     r"talent acquisition|recrut\w*|recruitment|graphiste|community manager|social media|assistant\w* de direction|"
-    r"office manager|evenementiel|communication|e-commerce|graphi\w*|learning|relations? ecoles?|sales|"
+    r"office manager|evenementiel|communication|e-commerce|graphistes?|graphisme|learning|relations? ecoles?|sales|"
     r"designer|ux|ui)\b")
 
 
@@ -225,8 +250,33 @@ def domaines(themes, seuil=3):
     return {d: s for d, s in scores.items() if s >= seuil}
 
 
+def secteurs(titre, texte, themes, fixes=()):
+    """Secteurs de l'offre : ceux de l'entreprise (fixes) et ceux nettement présents dans l'annonce."""
+    n = 3 * len(NUCLEAIRE_RE.findall(norm(titre))) + len(NUCLEAIRE_RE.findall(norm(texte)))
+    n += 2 * len(NUCLEAIRE_FORT_RE.findall(norm(texte)))
+    doms = domaines(themes)
+    if n >= 3 or "nucleaire" in fixes:
+        doms = {"nucleaire": max(n, 3), **doms}
+        doms.setdefault("energie", 3)  # le nucléaire fait partie de l'énergie
+    for f in fixes:
+        doms.setdefault(f, 3)
+    return doms
+
+
+def domaine_principal(doms):
+    if not doms:
+        return None
+    return "nucleaire" if "nucleaire" in doms else max(doms, key=doms.get)
+
+
+# Expressions techniques contenant un mot de la liste « hors sujet ».
+FAUX_HORS_SUJET_RE = re.compile(r"(machine|deep|e-?) ?learning|protocoles? de communication|reseaux? de communication")
+SCOLAIRE_RE = re.compile(r"\b(stage de (seconde|troisieme|3e|3eme|2nde)|stagiaire de (seconde|troisieme)|bts|bac pro|bac ?\+ ?[123])\b")
+
+
 def pertinente(titre, doms):
-    return bool(doms) and not HORS_SUJET_TITRE_RE.search(norm(titre))
+    t = FAUX_HORS_SUJET_RE.sub(" ", norm(titre))
+    return bool(doms) and not HORS_SUJET_TITRE_RE.search(t) and not SCOLAIRE_RE.search(t)
 
 
 # ---------------------------------------------------------------- missions / but
@@ -296,10 +346,10 @@ def missions_et_but(description_html, max_puces=7):
     return but, missions[:max_puces]
 
 
-def analyser(titre, lieu, description_html, contrat=""):
+def analyser(titre, lieu, description_html, contrat="", fixes=()):
     texte = html_vers_texte(description_html)
     th = themes_offre(titre, texte)
-    doms = domaines(th)
+    doms = secteurs(titre, texte, th, fixes)
     but, missions = missions_et_but(description_html)
     return {
         "stage": est_stage(titre, contrat, texte),

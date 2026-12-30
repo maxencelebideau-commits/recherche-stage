@@ -17,7 +17,8 @@ ATOUTS = {
     "qualite": "une sensibilité aux contraintes de cadence et de qualité acquise chez Stellantis",
     "simulation": "la pratique de la simulation numérique (CATT-Acoustic, MATLAB)",
     "mesure": "des campagnes de mesures sur site menées en projet",
-    "data": "le traitement et l'analyse de données sous MATLAB et Excel",
+    "data": "un projet de machine learning mené pour EH2 (jeu d'entraînement, faux positifs)",
+    "energie": "un projet de machine learning pour repérer des sites adaptés aux parcs photovoltaïques (EH2)",
     "acoustique": "un projet complet de correction acoustique, du diagnostic à la solution",
     "batiment": "un projet d'ingénierie appliqué à un ouvrage réel (amphithéâtre)",
     "mecanique": "la conception de solutions techniques correctives",
@@ -30,6 +31,7 @@ ATOUTS = {
     "communication": "une aisance dans la synthèse et la présentation (PowerPoint, Canva)",
 }
 CIBLE = {
+    "nucleaire": "dans le nucléaire",
     "energie": "dans le domaine de l'énergie et de la transition énergétique",
     "conseil": "en conseil",
     "industrie": "en ingénierie industrielle",
@@ -54,7 +56,11 @@ def titre_propre(titre):
     t = re.sub(r"\(?\b[HF]\s*/\s*[HF]\b\)?|\(?\b[MF]\s*/\s*[FH]\b\)?", "", titre)
     t = re.sub(r"^\s*(stage|internship)\s*[-–:]\s*", "", t, flags=re.I)
     t = re.sub(r"\s*[-–]\s*(stage( de fin d.?[ée]tudes?)?|internship)\s*$", "", t, flags=re.I)
-    t = re.sub(r"\s{2,}", " ", t).strip(" -–")
+    t = re.sub(r"^\s*(stage|internship)\b(?!\s+(de|en|d'|dans)\b)[\s:–-]*", "", t, flags=re.I)
+    t = re.sub(r"\(?\b(niveau )?bac ?\+ ?\d(\s*/\s*\+?\d)*\)?(\s*[-–:])?|\(?\b\d ?mois\b\)?", "", t, flags=re.I)
+    t = re.sub(r"(^|[-–:]\s*)stage\s*[-–:]\s*|\s*[-–]\s*stage\s*$", "", t, flags=re.I)
+    t = re.sub(r"\(\s*\)|\s*[-–]\s*(?=[-–])", "", t)
+    t = re.sub(r"\s{2,}", " ", t).strip(" -–—:/")
     if t.isupper():
         t = t.capitalize()
     return t or titre
@@ -85,9 +91,9 @@ def _surligner(texte, motifs):
     return "".join(out)
 
 
-def adapter(offre=None, public=False):
+def adapter(offre=None, public=False, periode=None, domaine=None):
     """Renvoie (cv adapté, analyse) prêts pour le gabarit cv.html. Sans offre : CV d'origine.
-    public=True : sans coordonnées ni photo (site en ligne)."""
+    public=True : sans coordonnées ni photo (site en ligne). domaine impose la cible de l'accroche."""
     cv = copy.deepcopy(stockage.lire("cv.json") if public else stockage.cv())
     cv.setdefault("contact", [])
     cv.setdefault("photo", None)
@@ -98,6 +104,8 @@ def adapter(offre=None, public=False):
                     p["html"] = html.escape(p["texte"])
         return cv, None
 
+    periode = periode or {3: "3 mois (mai – juillet 2027)", 6: "6 mois (à partir de mai 2027)"}[
+        analyse.duree_conseillee(offre)]
     th = offre.get("themes") or analyse.themes_offre(offre["titre"], offre.get("texte", ""))
     doms = offre.get("domaines") or analyse.domaines(th)
     poids = {k: min(v, 6) for k, v in th.items()}
@@ -138,15 +146,16 @@ def adapter(offre=None, public=False):
             atouts.append(ATOUTS[t])
         if len(atouts) == 2:  # au-delà, l'accroche fait déborder le CV d'une page
             break
-    dom = max(doms, key=doms.get) if doms else None
+    dom = domaine or analyse.domaine_principal(doms)
     cible = CIBLE.get(dom, "en ingénierie")
     phrase = ", ".join(atouts[:-1]) + (" et " + atouts[-1] if len(atouts) > 1 else (atouts[0] if atouts else ""))
     cv["accroche"] = (f"Élève-ingénieur généraliste en 2<sup>e</sup> année à Centrale Lyon, je recherche un stage de "
-                      f"3 mois (mai – juillet 2027) {cible} et souhaite rejoindre {html.escape(offre['entreprise'])}"
+                      f"{periode} {cible} et souhaite rejoindre {html.escape(offre['entreprise'])}"
                       f" sur le poste « {html.escape(titre_propre(offre['titre']))} ».")
     if phrase:
         cv["accroche"] += f" J'y apporterai {html.escape(phrase)}."
     cv["competences"] = [analyse.THEMES[t][0] for t in communs[:5]]
+    cv["periode"] = periode.replace(" (", ", ").rstrip(")")
 
     # Thèmes peu ou pas illustrés dans le CV (moins de 2 preuves).
     manquants = sorted((t for t in th if themes_cv.get(t, 0) < 2), key=lambda t: -th[t])
@@ -182,13 +191,20 @@ def profil(offre, infos):
         attention.append("Peu ou pas présent dans ton CV : " + ", ".join(infos["manquants"][:4]))
 
     statut = offre.get("compat", {}).get("statut", "inconnu")
-    note_dates = {"ok": 100, "proche": 60, "inconnu": 50, "ko": 0}[statut]
+    note_dates = {"ok": 100, "proche": 60, "inconnu": 50, "long": 70, "ko": 0}[statut]
     if statut == "ok":
         forts.append("Dates compatibles avec 3 mois de mai à juillet 2027")
     elif statut == "ko":
-        attention.append("Dates / durée incompatibles (souvent 6 mois)")
+        attention.append("Dates ou durée incompatibles")
+    elif statut == "long":
+        forts.append("Stage long (5-6 mois) : tu as dit que ça te convient, vérifie que l'école l'accepte")
     else:
         attention.append("Durée ou dates à confirmer avec l'entreprise")
+
+    mois = offre.get("compat", {}).get("debut_mois")
+    if statut != "ko" and mois in (1, 2, 3):
+        attention.append(f"Début prévu en {('janvier', 'février', 'mars')[mois - 1]} : tu as cours jusqu'à fin avril, "
+                         "demande si le début peut passer en mai")
 
     note_niveau = 100
     if re.search(NIVEAU_FIN_ETUDES, t):
@@ -227,6 +243,6 @@ def _conseils(manquants, offre):
         c.append("Cite les cours de Centrale (mécanique, modélisation) en lien avec l'offre dans ta lettre.")
     if "data" in manquants:
         c.append("Mentionne ton usage de MATLAB / Excel pour l'analyse de données.")
-    if offre.get("compat", {}).get("statut") in ("ko", "inconnu", "proche"):
+    if offre.get("compat", {}).get("statut") in ("inconnu", "proche"):
         c.append("Précise dès le premier message tes dates : 3 mois, de mai à juillet 2027.")
     return c

@@ -30,13 +30,17 @@ def rafraichir(o):
     """Réapplique les règles d'analyse actuelles (dates, thèmes, pertinence) à une offre déjà enregistrée."""
     o["compat"] = analyse.compatibilite(o["titre"], o.get("texte", ""))
     o["themes"] = analyse.themes_offre(o["titre"], o.get("texte", ""))
-    o["domaines"] = analyse.domaines(o["themes"])
+    o["domaines"] = analyse.secteurs(o["titre"], o.get("texte", ""), o["themes"], o.get("secteurs_fixes") or ())
+    o["lieu_statut"] = analyse.lieu_statut(o.get("lieu", ""), o.get("texte", ""))
     o["pertinente"] = analyse.pertinente(o["titre"], o["domaines"])
     return o
 
 
 def a_notifier(o, cfg):
-    return (a_afficher(o) and o["compat"]["statut"] in cfg["notifier_compat"]
+    # Stages longs : notifiés seulement dans le nucléaire, où Maxence postule à tout.
+    duree_ok = o["compat"]["statut"] in cfg["notifier_compat"] or (
+        o["compat"]["statut"] == "long" and "nucleaire" in o["domaines"])
+    return (a_afficher(o) and duree_ok
             and o["lieu_statut"] in cfg["notifier_lieux"])
 
 
@@ -69,12 +73,14 @@ def verifier_entreprise(e, toutes, cfg, notif=True):
     maintenant = datetime.now().isoformat(timespec="seconds")
     brutes = sources.recuperer(e["source"])
     premiere_fois = not stockage.etat().get(e["id"], {}).get("initialise")
-    vus, nouvelles, details = set(), [], 0
+    vus, nouvelles, details, reportees = set(), [], 0, 0
+    max_details = e.get("max_details", MAX_DETAILS)
+    fixes = e.get("secteurs", [])
     for b in brutes:
         oid = _id(e["id"], b["uid"])
         vus.add(oid)
         if oid in toutes:
-            toutes[oid]["en_ligne"] = True
+            toutes[oid].update(en_ligne=True, secteurs_fixes=fixes)
             continue
         # Préfiltre sur le titre / lieu avant de charger la fiche complète.
         if not analyse.est_stage(b["titre"], b.get("contrat", ""), b.get("description_html", "")[:2000] if b.get("description_html") else "") \
@@ -83,7 +89,8 @@ def verifier_entreprise(e, toutes, cfg, notif=True):
         if b.get("lieu") and analyse.lieu_statut(b["lieu"]) == "hors":
             continue
         if "detail" in b:
-            if details >= MAX_DETAILS:
+            if details >= max_details:
+                reportees += 1
                 continue
             details += 1
             try:
@@ -92,8 +99,11 @@ def verifier_entreprise(e, toutes, cfg, notif=True):
                 b.pop("detail", None)
                 b.setdefault("description_html", "")
                 print(f"  ! fiche illisible {b['url']}: {ex}")
-        a = analyse.analyser(b["titre"], b.get("lieu", ""), b.get("description_html", ""), b.get("contrat", ""))
-        o = {"id": oid, "entreprise_id": e["id"], "entreprise": e["nom"], "titre": b["titre"], "url": b["url"],
+        if b.get("etranger"):
+            continue
+        a = analyse.analyser(b["titre"], b.get("lieu", ""), b.get("description_html", ""), b.get("contrat", ""), fixes)
+        o = {"id": oid, "entreprise_id": e["id"], "entreprise": b.get("entreprise") or e["nom"],
+             "secteurs_fixes": fixes, "titre": b["titre"], "url": b["url"],
              "lieu": b.get("lieu", "")[:150], "publie_le": b.get("publie_le", ""), "trouve_le": maintenant,
              "en_ligne": True, "suivi": "a_traiter", "initial": premiere_fois,
              "texte": analyse.html_vers_texte(b.get("description_html", ""))[:20000], **a}
@@ -114,7 +124,7 @@ def verifier_entreprise(e, toutes, cfg, notif=True):
                     print(f"  ! notification échouée : {ex}")
     return {"trouvees": len(brutes), "stages": sum(1 for o in toutes.values()
                                                    if o["entreprise_id"] == e["id"] and o["en_ligne"] and a_afficher(o)),
-            "nouvelles": len(nouvelles), "notifiees": envoyees, "premiere_fois": premiere_fois}
+            "nouvelles": len(nouvelles), "notifiees": envoyees, "premiere_fois": premiere_fois, "reportees": reportees}
 
 
 def verifier(ids=None, notif=True, journal=print):
@@ -143,7 +153,9 @@ def verifier(ids=None, notif=True, journal=print):
             if k in toutes:
                 v["suivi"] = toutes[k].get("suivi", v["suivi"])
         toutes.update(offres_e)
-        etat[e["id"]] = {"derniere": maintenant, "initialise": True, "erreur": None, **r}
+        etat[e["id"]] = {"derniere": maintenant, "erreur": None, **r,
+                         # Premier relevé incomplet : la suite reste « initiale », sans vague de notifications.
+                         "initialise": not (r["premiere_fois"] and r["reportees"])}
         journal(f"✓ {e['nom']} : {r['trouvees']} offres lues, {r['stages']} stages pertinents en ligne, "
                 f"{r['nouvelles']} nouveaux, {r['notifiees']} notifiés")
     stockage.ecrire("offres.json", toutes)

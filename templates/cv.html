@@ -73,7 +73,7 @@
   </aside>
   <section class="principal">
     <h1 class="nom">{{ cv.nom }} <b>{{ cv.nom_famille }}</b></h1>
-    <p class="titre">{{ cv.titre|safe }}{% if offre %} · Stage 3 mois, mai – juillet 2027{% endif %}</p>
+    <p class="titre">{{ cv.titre|safe }}{% if offre %} · Stage {{ periode or cv.periode }}{% endif %}</p>
     <hr>
     {% if cv.accroche %}<p class="accroche">{{ cv.accroche|safe }}</p>{% endif %}
     {% if cv.competences %}<div class="competences">{% for c in cv.competences %}<span>{{ c }}</span>{% endfor %}</div>{% endif %}

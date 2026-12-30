@@ -10,3 +10,4 @@ data/*.tmp
 site/
 __pycache__/
 .claude/
+candidatures/

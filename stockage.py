@@ -30,7 +30,7 @@ def config():
     c = lire("config.json")
     if not c:
         c = {"ntfy_sujet": "stage-maxence-" + secrets.token_hex(4), "ntfy_serveur": "https://ntfy.sh",
-             "notifier_compat": ["ok", "proche", "inconnu"], "notifier_lieux": ["ok", "idf", "inconnu"]}
+             "notifier_compat": ["ok", "proche", "inconnu"], "notifier_lieux": ["ok", "idf", "region", "inconnu"]}
         ecrire("config.json", c)
     # Sur GitHub, le sujet ntfy (secret) et l'adresse du site viennent des variables d'environnement.
     # Sans secret NTFY_SUJET sur GitHub, sujet vide = pas de notification.
