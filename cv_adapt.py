@@ -13,14 +13,16 @@ COURS = [
     ("ingénierie nucléaire", None, "nucleaire"),
     ("production et distribution de l'énergie", r"energ(?:y|ies?|etiques?)|utilities|electrique|reseaux? electriques?|electrotechni\w*|electricite|energies? renouvelables?|photovolta\w*|eolien\w*|hydraulique|turbines?|alternateurs?|production d.(?:energie|electricite)|transition energetique|smart.?grids?|raccordement|stockage d.energie", None),
     ("machine learning", r"machine learning|deep learning|intelligence artificielle|\bia\b|\bai\b|data scien\w+|apprentissage (?:automatique|statistique|profond)|reseaux? de neurones|big data|data analy\w+|python", None),
-    ("mécanique des sols", r"geotechni\w*|mecanique des sols|genie civil|fondations?|terrassement|beton|sismi\w*|ouvrages? d.art|tunnels?|barrages?", None),
+    ("mécanique des sols", r"geotechni\w*|mecanique des sols|genie civil|fondations? (?:profondes?|superficielles?|speciales?)|terrassement|beton|sismi\w*|ouvrages? d.art|tunnels?|barrages?", None),
     ("choix des matériaux", r"materiaux?|metallurgi\w*|soudage|soudures?|corrosion|fissur\w*|alliages?|aciers?|composites?|calculs? mecaniques?|mecanique|tuyauter\w*|grenaillage", None),
 ]
 
 
-def electifs(o):
-    """Électifs à afficher sur le CV : les 3 au plus qui sont liés à l'offre, sinon les 5."""
-    ti, te = analyse.norm(o["titre"]), analyse.norm(o.get("texte", ""))
+def electifs_lies(o):
+    """Les électifs liés à l'offre, 3 au plus, du plus au moins présent (liste vide si aucun ne correspond)."""
+    # Titre, but et missions seulement : la présentation de l'entreprise cite souvent des secteurs sans rapport.
+    nettoyer = lambda s: re.sub(r"modeles? de fondations?", " ", analyse.norm(s))
+    ti, te = nettoyer(o["titre"]), nettoyer(" ".join([o.get("but") or ""] + (o.get("missions") or [])))
     notes = []
     for i, (nom, rx, sect) in enumerate(COURS):
         n = 100 if sect and sect in (o.get("domaines") or {}) else 0
@@ -28,7 +30,12 @@ def electifs(o):
         if n >= 2: notes.append((-n, i, nom))
     if [x[2] for x in notes] == ["ingénierie nucléaire"]:
         notes.append((0, 1, COURS[1][0]))  # complément naturel d'une offre purement nucléaire
-    return [x[2] for x in sorted(notes)][:3] or [c[0] for c in COURS]
+    return [x[2] for x in sorted(notes)][:3]
+
+
+def electifs(o):
+    """Électifs à afficher sur le CV : ceux liés à l'offre, sinon les 5."""
+    return electifs_lies(o) or [c[0] for c in COURS]
 
 
 def _themes_cv(cv):
@@ -48,6 +55,8 @@ def titre_propre(titre):
     """« STAGE - AMELIORATION CONTINUE H/F » → « Amelioration continue » : sans H/F ni mention « stage »."""
     t = re.sub(r"\(?\b[HF]\s*/\s*[HF]\b\)?|\(?\b[MF]\s*/\s*[FH]\b\)?", "", titre)
     t = re.sub(r"^\s*(stage|internship)\s*[-–:]\s*", "", t, flags=re.I)
+    t = re.sub(r"^\s*suggestion\s*:\s*", "", t, flags=re.I)
+    t = re.sub(r"^\s*stage de fin d.?[ée]tudes?\s*(/\s*(c[ée]sure|alternance))?\s*[-–:]\s*(sujet de stage\s*:\s*)?", "", t, flags=re.I)
     t = re.sub(r"\s*[-–]\s*(stage( de fin d.?[ée]tudes?)?|internship)\s*$", "", t, flags=re.I)
     t = re.sub(r"^\s*(stage|internship)\b(?!\s+(de|en|d'|dans)\b)[\s:–-]*", "", t, flags=re.I)
     t = re.sub(r"\(?\b(niveau )?bac ?\+ ?\d(\s*/\s*\+?\d)*\)?(\s*[-–:])?|\(?\b\d ?mois\b\)?", "", t, flags=re.I)

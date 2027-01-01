@@ -194,6 +194,12 @@ def _par(nom):
     return {"CEA": "le CEA", "ASNR": "l'ASNR"}.get(nom, nom)
 
 
+def _phrase_electifs(electifs):
+    cours = [_de(c) for c in electifs]
+    return (f"Mon semestre de février à avril 2027 comprend {'les' if len(cours) > 1 else 'le'} cours {_liste(cours)}, "
+            f"que je serais heureux de mettre en pratique dans votre équipe.")
+
+
 def _paragraphes_nucleaire(offre, titre, periode):
     angles = _angles(offre)
     noms = [a[0] for a in angles]
@@ -211,9 +217,7 @@ def _paragraphes_nucleaire(offre, titre, periode):
     p2 = ["Je m'intéresse depuis longtemps à la production d'électricité."] + ([] if donnees else [EH2_COURT])
     p2.append(f"Le nucléaire est un sujet qui m'attire depuis toujours, et ce stage me permettrait de l'aborder par {nom}"
               + (", au service de la sûreté des installations." if surete else "."))
-    cours = [_de(c) for c in cv_adapt.electifs(offre)]
-    p2.append(f"Mon semestre de février à avril 2027 comprend {'les' if len(cours) > 1 else 'le'} cours {_liste(cours)}, "
-              f"que je serais heureux de mettre en pratique dans votre équipe.")
+    p2.append(_phrase_electifs(cv_adapt.electifs(offre)))
     mission = _mission_nucleaire(offre)
     if mission:
         p2.append(f"Parmi les missions décrites, celle-ci retient particulièrement mon attention : « {mission} ».")
@@ -260,6 +264,8 @@ def generer(offre, duree=None, domaine=None):
     dom = domaine or analyse.domaine_principal(doms)
     if dom in MOTIVATION:
         paragraphes[-1] += " " + MOTIVATION[dom]
+    if lies := cv_adapt.electifs_lies(offre):  # cités seulement s'ils correspondent vraiment à l'offre
+        paragraphes[-1] += " " + _phrase_electifs(lies)
 
     # Les deux expériences du CV les plus proches de l'offre (trois si la troisième est aussi pertinente).
     def score(e):
