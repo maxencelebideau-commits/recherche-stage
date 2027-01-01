@@ -105,24 +105,24 @@ def _liste(elements):
 
 # ---------------------------------------------------------------- lettre « nucléaire »
 # Modèle : la lettre Framatome écrite et validée par Maxence (décembre 2026). Tous les faits viennent de lui.
-# Les cours de février à avril 2027 sont demandés mais pas confirmés : toujours « j'ai demandé ».
+# Électifs de février à avril 2027 confirmés par Maxence le 01/01/2027 ; mêmes cours que sur le CV de l'offre.
 
-# (motif cherché dans l'offre, « l'aborder par … », cours demandés à citer, rattachement à la sûreté)
+# (motif cherché dans l'offre, « l'aborder par … », rattachement à la sûreté)
 ANGLES = [
     (r"machine learning|deep learning|intelligence artificielle|\bia\b|data scien\w+|apprentissage (?:automatique|profond)|"
-     r"donnees|big data|power ?bi", "la donnée et les outils numériques", ["de machine learning"], False),
+     r"donnees|big data|power ?bi", "la donnée et les outils numériques", False),
     (r"materiaux?|metallurgi\w*|soudage|soudures?|corrosion|fissur\w*|rupture|fatigue|grenaillage|alliages?|aciers?",
-     "les matériaux", ["de choix des matériaux"], True),
+     "les matériaux", True),
     (r"calculs?|simulation\w*|modelisation\w*|elements finis|cfd|thermohydrauli\w*|neutroni\w*|thermomecani\w*|"
-     r"dimensionnement|vibrat\w*|sismi\w*", "le calcul", [], True),
-    (r"genie civil|geotechni\w*|beton|sols?|fondations?", "le génie civil", ["de mécanique des sols"], True),
-    (r"electri\w*|controle.commande|automatis\w*|reseaux?", "les systèmes électriques", ["de réseaux électriques"], True),
-    (r"surete|radioprotection|risques?|criticite|agressions?|accident\w*", "la sûreté", [], False),
-    (r"essais?|mesures?|instrumentation|capteurs?|laboratoire|experimenta\w*", "l'expérimentation", [], True),
+     r"dimensionnement|vibrat\w*|sismi\w*", "le calcul", True),
+    (r"genie civil|geotechni\w*|beton|sols?|fondations?", "le génie civil", True),
+    (r"electri\w*|controle.commande|automatis\w*|reseaux?", "les systèmes électriques", True),
+    (r"surete|radioprotection|risques?|criticite|agressions?|accident\w*", "la sûreté", False),
+    (r"essais?|mesures?|instrumentation|capteurs?|laboratoire|experimenta\w*", "l'expérimentation", True),
     (r"projets?|planning|pilotage|pmo|couts?|contrats?|achats?|budget\w*|supply|logisti\w*",
-     "la gestion de projet", [], False),
+     "la gestion de projet", False),
     (r"production|methodes|usine|atelier|fabrication|maintenance|qualite|lean|amelioration continue",
-     "la réalité industrielle", [], False),
+     "la réalité industrielle", False),
 ]
 
 ACOUSTIQUE = ("Lors d'un projet en équipe à Centrale Lyon, j'ai quantifié un problème acoustique par des mesures sur site "
@@ -197,7 +197,7 @@ def _par(nom):
 def _paragraphes_nucleaire(offre, titre, periode):
     angles = _angles(offre)
     noms = [a[0] for a in angles]
-    nom, _, surete = angles[0] if angles else ("l'ingénierie", [], False)
+    nom, surete = angles[0] if angles else ("l'ingénierie", False)
     donnees = "la donnée et les outils numériques" in noms[:2]
     organisation = "la gestion de projet" in noms[:2]
     technique = any(n in ("les matériaux", "le calcul", "le génie civil", "les systèmes électriques",
@@ -211,11 +211,9 @@ def _paragraphes_nucleaire(offre, titre, periode):
     p2 = ["Je m'intéresse depuis longtemps à la production d'électricité."] + ([] if donnees else [EH2_COURT])
     p2.append(f"Le nucléaire est un sujet qui m'attire depuis toujours, et ce stage me permettrait de l'aborder par {nom}"
               + (", au service de la sûreté des installations." if surete else "."))
-    cours = ["d'ingénierie nucléaire"]
-    for a in angles[:2]:
-        cours += [c for c in a[1] if c not in cours]
-    p2.append(f"Pour le semestre de février à avril 2027, j'ai demandé {'les' if len(cours) > 1 else 'le'} cours "
-              f"{_liste(cours)}, que je serais heureux de mettre en pratique dans votre équipe.")
+    cours = [_de(c) for c in cv_adapt.electifs(offre)]
+    p2.append(f"Mon semestre de février à avril 2027 comprend {'les' if len(cours) > 1 else 'le'} cours {_liste(cours)}, "
+              f"que je serais heureux de mettre en pratique dans votre équipe.")
     mission = _mission_nucleaire(offre)
     if mission:
         p2.append(f"Parmi les missions décrites, celle-ci retient particulièrement mon attention : « {mission} ».")
