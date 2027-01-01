@@ -1,41 +1,34 @@
-"""Adaptation locale (sans IA) du CV à une offre.
+"""CV de Maxence et compatibilité avec une offre (local, sans IA).
 
-Le CV n'est jamais enrichi de compétences absentes : on réordonne, on met en avant
-ce qui correspond à l'offre et on rédige une accroche à partir d'éléments réels du CV."""
+Le texte du CV est dans templates/cv.html ; data/cv.json décrit les mêmes éléments avec leurs thèmes et sert
+au calcul de compatibilité. Seuls les électifs affichés changent d'une offre à l'autre."""
 import copy
-import html
 import re
-import unicodedata
 
 import analyse
 import stockage
 
-# Atouts réels du CV, mobilisés dans l'accroche selon les thèmes de l'offre.
-ATOUTS = {
-    "industrie": "une immersion en usine automobile chez Stellantis (production en grande série)",
-    "terrain": "une première expérience terrain sur ligne d'assemblage",
-    "qualite": "une sensibilité aux contraintes de cadence et de qualité acquise chez Stellantis",
-    "simulation": "la pratique de la simulation numérique (CATT-Acoustic, MATLAB)",
-    "mesure": "des campagnes de mesures sur site menées en projet",
-    "data": "un projet de machine learning mené pour EH2 (jeu d'entraînement, faux positifs)",
-    "energie": "un projet de machine learning pour repérer des sites adaptés aux parcs photovoltaïques (EH2)",
-    "acoustique": "un projet complet de correction acoustique, du diagnostic à la solution",
-    "batiment": "un projet d'ingénierie appliqué à un ouvrage réel (amphithéâtre)",
-    "mecanique": "la conception de solutions techniques correctives",
-    "projet": "la coordination d'un événement de plus de 750 participants",
-    "negociation": "la négociation et la signature d'un contrat d'hébergement",
-    "budget": "la gestion administrative et financière de 18 clubs sportifs",
-    "logistique": "une expérience en gestion de stocks et de flux",
-    "equipe": "l'habitude du travail en équipe, en usine comme en projet",
-    "conseil": "une démarche d'analyse : identifier un problème, le quantifier, proposer des solutions",
-    "communication": "une aisance dans la synthèse et la présentation (PowerPoint, Canva)",
-}
-CIBLE = {
-    "nucleaire": "dans le nucléaire",
-    "energie": "dans le domaine de l'énergie et de la transition énergétique",
-    "conseil": "en conseil",
-    "industrie": "en ingénierie industrielle",
-}
+# Électifs de 2e année choisis par Maxence : (nom, motif cherché dans l'offre, secteur qui suffit).
+COURS = [
+    ("ingénierie nucléaire", None, "nucleaire"),
+    ("production et distribution de l'énergie", r"energ(?:y|ies?|etiques?)|utilities|electrique|reseaux? electriques?|electrotechni\w*|electricite|energies? renouvelables?|photovolta\w*|eolien\w*|hydraulique|turbines?|alternateurs?|production d.(?:energie|electricite)|transition energetique|smart.?grids?|raccordement|stockage d.energie", None),
+    ("machine learning", r"machine learning|deep learning|intelligence artificielle|\bia\b|\bai\b|data scien\w+|apprentissage (?:automatique|statistique|profond)|reseaux? de neurones|big data|data analy\w+|python", None),
+    ("mécanique des sols", r"geotechni\w*|mecanique des sols|genie civil|fondations?|terrassement|beton|sismi\w*|ouvrages? d.art|tunnels?|barrages?", None),
+    ("choix des matériaux", r"materiaux?|metallurgi\w*|soudage|soudures?|corrosion|fissur\w*|alliages?|aciers?|composites?|calculs? mecaniques?|mecanique|tuyauter\w*|grenaillage", None),
+]
+
+
+def electifs(o):
+    """Électifs à afficher sur le CV : les 3 au plus qui sont liés à l'offre, sinon les 5."""
+    ti, te = analyse.norm(o["titre"]), analyse.norm(o.get("texte", ""))
+    notes = []
+    for i, (nom, rx, sect) in enumerate(COURS):
+        n = 100 if sect and sect in (o.get("domaines") or {}) else 0
+        if rx: n += 6 * len(re.findall(r"\b(?:" + rx + r")\b", ti)) + min(5, len(re.findall(r"\b(?:" + rx + r")\b", te)))
+        if n >= 2: notes.append((-n, i, nom))
+    if [x[2] for x in notes] == ["ingénierie nucléaire"]:
+        notes.append((0, 1, COURS[1][0]))  # complément naturel d'une offre purement nucléaire
+    return [x[2] for x in sorted(notes)][:3] or [c[0] for c in COURS]
 
 
 def _themes_cv(cv):
@@ -66,96 +59,20 @@ def titre_propre(titre):
     return t or titre
 
 
-def _surligner(texte, motifs):
-    """Échappe le texte et met en gras les mots-clés de l'offre (comparaison sans accents)."""
-    # Normalisation caractère par caractère pour garder les mêmes positions que le texte d'origine.
-    sans = "".join((unicodedata.normalize("NFKD", c).encode("ascii", "ignore").decode() or c)[:1].lower()
-                   for c in texte)
-    zones = []
-    for rx in motifs:
-        for m in rx.finditer(sans):
-            if len(m.group(0)) > 3:
-                zones.append((m.start(), m.end()))
-    zones.sort()
-    fusion = []
-    for a, b in zones:
-        if fusion and a <= fusion[-1][1]:
-            fusion[-1] = (fusion[-1][0], max(b, fusion[-1][1]))
-        else:
-            fusion.append((a, b))
-    out, i = [], 0
-    for a, b in fusion:
-        out += [html.escape(texte[i:a]), "<strong>", html.escape(texte[a:b]), "</strong>"]
-        i = b
-    out.append(html.escape(texte[i:]))
-    return "".join(out)
-
-
-def adapter(offre=None, public=False, periode=None, domaine=None):
-    """Renvoie (cv adapté, analyse) prêts pour le gabarit cv.html. Sans offre : CV d'origine.
-    public=True : sans coordonnées ni photo (site en ligne). domaine impose la cible de l'accroche."""
+def adapter(offre=None, public=False):
+    """Renvoie (cv, analyse) pour le gabarit cv.html. Le CV est celui de Maxence : seuls les électifs changent.
+    public=True : sans coordonnées ni photo (site en ligne)."""
     cv = copy.deepcopy(stockage.lire("cv.json") if public else stockage.cv())
     cv.setdefault("contact", [])
     cv.setdefault("photo", None)
+    cv["electifs"] = electifs(offre) if offre else [c[0] for c in COURS]
     if not offre:
-        for s in cv["sections"]:
-            for it in s["items"]:
-                for p in it["puces"]:
-                    p["html"] = html.escape(p["texte"])
         return cv, None
 
-    periode = periode or {3: "3 mois (mai – juillet 2027)", 6: "6 mois (à partir de mai 2027)"}[
-        analyse.duree_conseillee(offre)]
     th = offre.get("themes") or analyse.themes_offre(offre["titre"], offre.get("texte", ""))
-    doms = offre.get("domaines") or analyse.domaines(th)
     poids = {k: min(v, 6) for k, v in th.items()}
-    motifs = [analyse.THEMES_RE[k] for k in th]
-
-    def score(themes):
-        return sum(poids.get(t, 0) for t in themes)
-
-    # Sections (Formation reste en bas), éléments et puces triés par pertinence.
-    for s in cv["sections"]:
-        for it in s["items"]:
-            it["score"] = score(it["themes"]) + sum(score(p["themes"]) for p in it["puces"])
-            it["puces"].sort(key=lambda p: -score(p["themes"]))
-            for p in it["puces"]:
-                p["html"] = _surligner(p["texte"], motifs)
-                p["fort"] = score(p["themes"]) > 0
-        if not s.get("fixe"):
-            s["items"].sort(key=lambda it: -it["score"])
-        s["score"] = sum(it["score"] for it in s["items"])
-    mobiles = sorted([s for s in cv["sections"] if not s.get("fixe")], key=lambda s: -s["score"])
-    cv["sections"] = mobiles + [s for s in cv["sections"] if s.get("fixe")]
-
-    texte_n = analyse.norm(offre.get("texte", ""))
-    for l in cv["logiciels"]:
-        cite = bool(re.search(r"\b" + re.escape(analyse.norm(l["nom"].split()[0])) + r"\b", texte_n))
-        cite = cite or (l["nom"] == "Suite Office" and bool(re.search(r"\b(excel|powerpoint|pack office)\b", texte_n)))
-        l["score"] = score(l["themes"]) + (20 if cite else 0)
-    cv["logiciels"].sort(key=lambda l: -l["score"])
-    for i, l in enumerate(cv["logiciels"]):  # en avant : cités dans l'offre, sinon les 2 plus pertinents
-        l["fort"] = l["score"] >= 20 or (i < 2 and l["score"] > 0)
-
-    # Accroche.
     themes_cv = _themes_cv(cv)
-    communs = sorted((t for t in th if t in themes_cv and t in ATOUTS), key=lambda t: -th[t])
-    atouts = []
-    for t in communs:
-        if ATOUTS[t] not in atouts:
-            atouts.append(ATOUTS[t])
-        if len(atouts) == 2:  # au-delà, l'accroche fait déborder le CV d'une page
-            break
-    dom = domaine or analyse.domaine_principal(doms)
-    cible = CIBLE.get(dom, "en ingénierie")
-    phrase = ", ".join(atouts[:-1]) + (" et " + atouts[-1] if len(atouts) > 1 else (atouts[0] if atouts else ""))
-    cv["accroche"] = (f"Élève-ingénieur généraliste en 2<sup>e</sup> année à Centrale Lyon, je recherche un stage de "
-                      f"{periode} {cible} et souhaite rejoindre {html.escape(offre['entreprise'])}"
-                      f" sur le poste « {html.escape(titre_propre(offre['titre']))} ».")
-    if phrase:
-        cv["accroche"] += f" J'y apporterai {html.escape(phrase)}."
-    cv["competences"] = [analyse.THEMES[t][0] for t in communs[:5]]
-    cv["periode"] = periode.replace(" (", ", ").rstrip(")")
+    communs = sorted((t for t in th if t in themes_cv), key=lambda t: -th[t])
 
     # Thèmes peu ou pas illustrés dans le CV (moins de 2 preuves).
     manquants = sorted((t for t in th if themes_cv.get(t, 0) < 2), key=lambda t: -th[t])

@@ -7,118 +7,83 @@
 <style>
   @page { size: A4; margin: 0; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: #e9edf1; font-family: "Lato", "Segoe UI", Calibri, sans-serif; color: #222b36; }
+  body { margin: 0; background: #e9edf1; font-family: "Liberation Serif", "Times New Roman", Times, serif; color: #000; }
+  .a4 { --fs: 10.6pt; width: 210mm; height: 297mm; margin: 20px auto; padding: 11mm 14mm 8mm; font-size: var(--fs); line-height: 1.29; background: #fff; overflow: hidden; }
   .barre { position: sticky; top: 0; background: #1f3550; color: #fff; padding: 10px 18px; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; font: 14px "Segoe UI", sans-serif; z-index: 2; }
   .barre button { background: #3a7bbf; color: #fff; border: 0; padding: 7px 14px; border-radius: 6px; font: inherit; cursor: pointer; }
   .barre span { opacity: .8; }
-  @media (max-width: 600px) { .barre span { font-size: 12px; flex-basis: 100%; } }
-  .a4 { --fs: 9.6pt; width: 210mm; min-height: 297mm; margin: 20px auto; background: #fff; display: grid; grid-template-columns: 61mm 1fr; box-shadow: 0 2px 14px rgba(0,0,0,.12); }
-  .embed .a4 { margin: 0 auto; box-shadow: none; }
-  .embed .barre { display: none; }
   .barre a { text-decoration: none; }
-  .cote { background: #3a7bbf; color: #fff; padding: 9mm 6.5mm; font-size: var(--fs); }
-  .cote img[hidden] { display: none; }
-  .cote img { width: 100%; aspect-ratio: 1.2; object-fit: cover; display: block; margin-bottom: 5mm; }
-  .cote h4 { font-size: .98em; letter-spacing: .4px; margin: 6mm 0 2.4mm; padding-bottom: 1.3mm; border-bottom: 1.6px solid #fff; text-transform: uppercase; }
-  .cote p { margin: 0 0 1.8mm; line-height: 1.35; }
-  .cote .faible { opacity: .82; font-weight: 400; }
-  .cote .fort { font-weight: 700; }
-  .cote .cible { background: rgba(255,255,255,.18); border-radius: 2px; padding: 0 2px; }
-  .principal { padding: 10mm 9mm 8mm 10mm; font-size: var(--fs); }
-  .nom { font-size: 25pt; margin: 0; font-weight: 300; color: #222b36; }
-  .nom b { font-weight: 700; }
-  .titre { font-style: italic; color: #6b7480; margin: 2mm 0 0; font-size: 1.08em; }
-  hr { border: 0; border-top: 1.6px solid #3a7bbf; margin: 5mm 0 4mm; }
-  .accroche { border-left: 3px solid #3a7bbf; background: #f1f6fc; padding: 2.4mm 3.2mm; margin: 0 0 3.5mm; line-height: 1.42; }
-  .competences { display: flex; flex-wrap: wrap; gap: 1.6mm; margin: 0 0 1mm; }
-  .competences span { border: 1px solid #3a7bbf; color: #2c5d91; border-radius: 10px; padding: .5mm 2.4mm; font-size: .9em; font-weight: 600; }
-  h2 { color: #3a7bbf; font-size: 1.04em; letter-spacing: .4px; text-transform: uppercase; margin: 5mm 0 2.6mm; padding-bottom: 1.2mm; border-bottom: 1.2px solid #3a7bbf; }
-  .item { margin-bottom: 3.2mm; break-inside: avoid; }
-  .item h3 { font-size: 1.08em; margin: 0; }
-  .org { color: #3a7bbf; font-weight: 700; }
-  .date { color: #7a838e; font-style: italic; margin-left: 1.5mm; }
-  ul { margin: 1mm 0 0; padding-left: 0; list-style: none; }
-  li { padding-left: 3.6mm; text-indent: -3.6mm; line-height: 1.38; margin-bottom: .6mm; }
-  li::before { content: "– "; }
-  li strong { font-weight: 700; color: #16212d; }
-  @media print {
-    body { background: #fff; }
-    .barre { display: none; }
-    .a4 { margin: 0; box-shadow: none; }
-    .cote { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    .accroche { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  }
+  @media (max-width: 600px) { .barre span { font-size: 12px; flex-basis: 100%; } }
+  .embed .barre { display: none; }
+  .embed .a4 { margin: 0 auto; }
+  header { display: flex; justify-content: space-between; align-items: center; min-height: 36.5mm; }
+  header img { width: 27.3mm; height: 36.5mm; object-fit: cover; border: 1px solid #000; }
+  h1 { font-size: 19pt; font-variant: small-caps; margin: 0 0 1mm; line-height: 1.2; letter-spacing: .3px; }
+  header p { margin: 0 0 1mm; }
+  sup { font-size: .8em; line-height: 0; }
+  h2 { font-size: 1.06em; font-variant: small-caps; margin: 2.1mm 0 1.2mm; border-bottom: 1.5px solid #000; line-height: 1.35; letter-spacing: .2px; }
+  .item { margin-bottom: 1.1mm; }
+  .l { display: flex; justify-content: space-between; gap: 5mm; }
+  .l span:last-child { white-space: nowrap; }
+  ul { margin: 0; padding-left: 5mm; }
+  td { padding: 0 3.5mm 0 0; vertical-align: top; } table { border-collapse: collapse; }
+  td:first-child { font-weight: bold; white-space: nowrap; }
+  img[hidden] { display: none; }
+  @media print { body { background: #fff; } .barre { display: none; } .a4 { margin: 0; } }
 </style>
 </head>
 <body>
 <div class="barre">
   {% if site %}<a href="../index.html" style="color:#fff">← Offres</a>{% endif %}
   <button onclick="window.print()">Enregistrer en PDF</button>
-  <span>{% if offre %}Adapté pour : {{ offre.entreprise }} – {{ offre.titre }}{% else %}CV d'origine{% endif %}
-   · {% if site %}sur iPhone : Partager → Imprimer, puis écarte deux doigts sur l'aperçu pour obtenir le PDF{% else %}choisis « Enregistrer au format PDF » et coche « Graphiques d'arrière-plan »{% endif %}.</span>
+  <span>{% if offre %}CV pour : {{ offre.entreprise }} – {{ offre.titre }}{% else %}CV général{% endif %}
+   · {% if site %}sur iPhone : Partager → Imprimer, puis écarte deux doigts sur l'aperçu pour obtenir le PDF{% else %}choisis « Enregistrer au format PDF »{% endif %}.</span>
 </div>
 <div class="a4">
-  <aside class="cote">
-    {% if photo_url %}<img src="{{ photo_url }}" alt="Photo">{% elif site %}<img id="photo" alt="Photo" hidden>{% endif %}
-    <h4>Contact</h4>
-    <div id="contact">{% for c in cv.contact %}<p>{{ c|safe }}</p>{% endfor %}</div>
-    <h4>Logiciels</h4>
-    {% for l in cv.logiciels %}
-      <p><span class="fort {{ 'cible' if l.fort }}">{{ l.nom }}</span>{% if l.detail %} <span class="faible">{{ l.detail }}</span>{% endif %}</p>
-    {% endfor %}
-    <h4>Langues</h4>
-    {% for l in cv.langues %}<p><span class="fort">{{ l.nom }}</span> <span class="faible">{{ l.niveau }}</span></p>{% endfor %}
-    <h4>Intérêts</h4>
-    {% for i in cv.interets %}<p class="fort">{{ i }}</p>{% endfor %}
-  </aside>
-  <section class="principal">
-    <h1 class="nom">{{ cv.nom }} <b>{{ cv.nom_famille }}</b></h1>
-    <p class="titre">{{ cv.titre|safe }}{% if offre %} · Stage {{ periode or cv.periode }}{% endif %}</p>
-    <hr>
-    {% if cv.accroche %}<p class="accroche">{{ cv.accroche|safe }}</p>{% endif %}
-    {% if cv.competences %}<div class="competences">{% for c in cv.competences %}<span>{{ c }}</span>{% endfor %}</div>{% endif %}
-    {% for s in cv.sections %}
-      <h2>{{ s.titre }}</h2>
-      {% for it in s["items"] %}
-        <div class="item">
-          <h3>{{ it.titre }}</h3>
-          <div><span class="org">{{ it.org }}</span><span class="date">{{ it.date }}</span></div>
-          <ul>{% for p in it.puces %}<li>{{ p.html|safe }}</li>{% endfor %}</ul>
-        </div>
-      {% endfor %}
-    {% endfor %}
-  </section>
-</div>
+<header><div><h1>{{ cv.nom }} {{ cv.nom_famille }}</h1>
+<p><i>Élève-ingénieur généraliste en 2<sup>e</sup> année – École Centrale de Lyon</i></p>
+<p id="contact">Paris</p>
+<p><b>Recherche un stage d'application de 3 ou 6 mois à partir de mai 2027</b></p></div>
+<img id="photo" alt="Photo"{% if photo_url %} src="{{ photo_url }}"{% else %} hidden{% endif %}></header>
+{% macro item(a, b, c, d, puces) %}<div class="item"><div class="l"><b>{{ a }}</b><span>{{ b }}</span></div>{% if c %}<div class="l"><i>{{ c }}</i><span>{{ d }}</span></div>{% endif %}<ul>{% for p in puces %}<li>{{ p }}</li>{% endfor %}</ul></div>{% endmacro %}
+<h2>Formation</h2>
+{{ item("École Centrale de Lyon", "Écully", "Diplôme d'ingénieur – Cursus généraliste", "Sept. 2025 – en cours", ["Enseignements : mathématiques appliquées, numérique, sciences de l'ingénieur, gestion de projet.", "Électifs : " ~ cv.electifs|join(", ") ~ "."]) }}
+{{ item("Classe préparatoire aux grandes écoles (CPGE) – TSI", "Rueil-Malmaison", "Mathématiques, physique, sciences de l'ingénieur", "Sept. 2023 – Juil. 2025", ["Préparation intensive aux concours des grandes écoles d'ingénieurs ; admission à l'École Centrale de Lyon."]) }}
+<h2>Expériences professionnelles</h2>
+{{ item("Stellantis – Usine de Poissy", "Poissy (78)", "Opérateur de production – Stage ouvrier", "Juil. 2026", ["Montage de portières sur une ligne d'assemblage automobile en grande série, au rythme de la chaîne.", "Travail en équipe au contact des opérateurs et des chefs d'équipe, dans un environnement à fortes contraintes."]) }}
+{{ item("Acanthe", "Rueil-Malmaison (92)", "Gestionnaire de stock – Stage", "Juil. – Août 2022", ["Suivi des niveaux de stock et traitement des commandes en entrepôt ; rigueur dans la gestion des flux."]) }}
+<h2>Projets</h2>
+{{ item("Projet d'application industrielle – EH2 : IA d'aide à la recherche de sites photovoltaïques", "Sept. 2026 – Janv. 2027", "École Centrale de Lyon – projet en équipe", "", ["Développement d'un modèle de machine learning pour repérer des zones non exploitables par le secteur agricole et sans contrainte environnementale, adaptées à l'installation de panneaux photovoltaïques.", "Constitution du jeu d'entraînement : exploitation des sites positifs fournis par EH2 et identification de faux positifs pour améliorer la précision du modèle."]) }}
+{{ item("Correction acoustique d'un amphithéâtre en plein air", "2025 – 2026", "École Centrale de Lyon – projet en équipe", "", ["Diagnostic d'un problème d'écho et quantification par mesures sur site et simulation numérique (SketchUp, CATT-Acoustic, MATLAB).", "Analyse des données, conception et mise en place de solutions correctives fonctionnelles."]) }}
+<h2>Engagement associatif</h2>
+{{ item("Bureau des Sports – Centrale Lyon", "Écully", "Membre du bureau", "Fév. 2026 – en cours", ["Gestion administrative et financière de 18 clubs sportifs (10 à 50 membres chacun) : suivi des budgets et des dépenses.", "Création de nouveaux clubs sportifs.", "Organisation d'événements sportifs inter-associations."]) }}
+{{ item("BDE Centrale Lyon – Section week-end d'intégration", "Écully", "Responsable site", "Déc. 2025 – en cours", ["Recherche du lieu, négociation et signature du contrat d'hébergement pour un événement de plus de 750 participants.", "Coordination avec les pôles communication et logistique."]) }}
+<h2>Compétences &amp; centres d'intérêt</h2>
+<table>
+<tr><td>Langues :</td><td>Français (langue maternelle), Anglais (B2 – C1), Espagnol (A2 – B1)</td></tr>
+<tr><td>Informatique :</td><td>Excel, PowerPoint, Word, MATLAB, VS Code, SketchUp, CATT-Acoustic</td></tr>
+<tr><td>Cours particuliers :</td><td>Soutien scolaire auprès d'une élève de 4<sup>e</sup> (en cours)</td></tr>
+<tr><td>Centres d'intérêt :</td><td>Course à pied et trail, tennis, voyage à vélo en itinérance, bivouac</td></tr>
+</table></div>
 <script>
+  // Téléphone et e-mail seulement (pas l'adresse), à la suite de « Paris ».
+  const coordonnees = lignes => { const p = document.getElementById('contact');
+    lignes.filter(l => /@|^[+\d][\d .]{8,}$/.test(l)).forEach(l => { p.textContent += ' \u00a0|\u00a0 ' + l; }); };
   {% if site %}
   // Site en ligne : coordonnées et photo enregistrées uniquement sur cet appareil (jamais publiées).
   try {
     const moi = JSON.parse(localStorage.getItem('cv_coordonnees') || '{}');
-    if (moi.lignes && moi.lignes.length) {
-      const zone = document.getElementById('contact');
-      moi.lignes.forEach(l => { const p = document.createElement('p'); p.textContent = l; zone.appendChild(p); });
-    }
+    coordonnees(moi.lignes || []);
     if (moi.photo) { const img = document.getElementById('photo'); img.src = moi.photo; img.hidden = false; }
   } catch (e) {}
+  {% else %}
+  coordonnees({{ cv.contact|tojson }});
   {% endif %}
   if (new URLSearchParams(location.search).has('embed')) document.body.classList.add('embed');
 
-  // Réduit la taille du texte jusqu'à ce que le CV tienne sur une page A4 (297 mm = 1123 px).
-  function tenirSurUnePage() {
-    const a4 = document.querySelector('.a4'), contenu = document.querySelector('.principal');
-    const zoom = document.body.style.zoom;
-    document.body.style.zoom = 1;  // mesure sans zoom
-    let fs = 9.6;
-    a4.style.setProperty('--fs', fs + 'pt');
-    while (contenu.scrollHeight > 1123 && fs > 7.6) {
-      fs -= 0.2;
-      a4.style.setProperty('--fs', fs.toFixed(1) + 'pt');
-    }
-    document.body.style.zoom = zoom;
-  }
-  const img = document.querySelector('.cote img');
-  if (img && !img.complete) img.addEventListener('load', tenirSurUnePage);
-  tenirSurUnePage();
+  // Réduit la taille du texte si besoin pour tenir sur une page A4.
+  const a4 = document.querySelector('.a4');
+  for (let f = 10.6; a4.scrollHeight > a4.clientHeight && f > 9;) { f -= .1; a4.style.setProperty('--fs', f.toFixed(1) + 'pt'); }
 
   // Ajuste l'A4 (210 mm = 794 px) à la largeur de l'écran ou du panneau ; pas de zoom à l'impression.
   // Sur téléphone, innerWidth s'élargit au contenu : on se fie à la largeur de l'écran.

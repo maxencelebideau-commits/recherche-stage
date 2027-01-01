@@ -38,10 +38,9 @@ sur `https://<ton-pseudo>.github.io/<nom-du-depot>/`.
 
 ## Comment le CV est adapté (sans IA)
 
-- une accroche personnalisée (entreprise, poste, domaine) qui reprend 2 atouts **réels** de ton CV ;
-- des compétences clés communes à l'offre et à ton CV ;
-- les sections, expériences et puces réordonnées selon l'offre, mots-clés de l'offre en gras ;
-- les logiciels cités dans l'offre mis en avant ;
+- le CV garde le texte et la mise en page validés par Maxence (`templates/cv.html`) ;
+- seule la ligne « Électifs » change : les cours liés à l'offre (3 au plus), sinon les 5 ;
+- le téléphone, l'e-mail et la photo ne sont jamais publiés : ils s'ajoutent sur l'appareil ;
 - un panneau « Adéquation » : ce qui est couvert, ce qui manque, et des conseils pour la lettre.
 
 ## Lettre de motivation et compatibilité (sans IA)

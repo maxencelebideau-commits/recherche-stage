@@ -68,6 +68,7 @@ def cv(oid=None):
     offre = None
     if oid:
         offre = stockage.offres().get(oid) or abort(404)
+        verifier.rafraichir(offre)
     cv_, infos = cv_adapt.adapter(offre)
     photo = url_for("static", filename=cv_["photo"]) if cv_.get("photo") else None
     return render_template("cv.html", cv=cv_, offre=offre, infos=infos, photo_url=photo, site=False)
