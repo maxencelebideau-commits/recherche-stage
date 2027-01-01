@@ -1,6 +1,6 @@
 {
   "wavestone": {
-    "derniere": "2026-12-31T19:39:54",
+    "derniere": "2027-01-01T01:23:21",
     "erreur": null,
     "trouvees": 205,
     "stages": 126,
@@ -11,7 +11,7 @@
     "initialise": true
   },
   "sia-partners": {
-    "derniere": "2026-12-31T19:39:54",
+    "derniere": "2027-01-01T01:23:21",
     "erreur": null,
     "trouvees": 24,
     "stages": 23,
@@ -22,7 +22,7 @@
     "initialise": true
   },
   "bearingpoint": {
-    "derniere": "2026-12-31T19:39:54",
+    "derniere": "2027-01-01T01:23:21",
     "erreur": null,
     "trouvees": 100,
     "stages": 25,
@@ -33,7 +33,7 @@
     "initialise": true
   },
   "accenture": {
-    "derniere": "2026-12-31T19:39:54",
+    "derniere": "2027-01-01T01:23:21",
     "erreur": "HTTPError: 429 Client Error: Too Many Requests for url: https://accenture.wd103.myworkdayjobs.com/wday/cxs/accenture/AccentureCareers/jobs",
     "trouvees": 61,
     "stages": 5,
@@ -44,7 +44,7 @@
     "initialise": true
   },
   "colombus-consulting": {
-    "derniere": "2026-12-31T19:39:54",
+    "derniere": "2027-01-01T01:23:21",
     "erreur": null,
     "trouvees": 17,
     "stages": 4,
@@ -55,7 +55,7 @@
     "initialise": true
   },
   "artelys": {
-    "derniere": "2026-12-31T19:39:54",
+    "derniere": "2027-01-01T01:23:21",
     "erreur": null,
     "trouvees": 6,
     "stages": 6,
@@ -66,7 +66,7 @@
     "initialise": true
   },
   "assystem": {
-    "derniere": "2026-12-31T19:39:54",
+    "derniere": "2027-01-01T01:23:21",
     "erreur": null,
     "trouvees": 244,
     "stages": 5,
@@ -77,9 +77,9 @@
     "initialise": true
   },
   "alten": {
-    "derniere": "2026-12-31T19:39:54",
+    "derniere": "2027-01-01T01:23:21",
     "erreur": null,
-    "trouvees": 160,
+    "trouvees": 157,
     "stages": 8,
     "nouvelles": 0,
     "notifiees": 0,
@@ -88,7 +88,7 @@
     "initialise": true
   },
   "artelia": {
-    "derniere": "2026-12-31T19:39:54",
+    "derniere": "2027-01-01T01:23:21",
     "erreur": null,
     "trouvees": 146,
     "stages": 4,
@@ -99,7 +99,7 @@
     "initialise": true
   },
   "setec": {
-    "derniere": "2026-12-31T19:39:54",
+    "derniere": "2027-01-01T01:23:21",
     "erreur": null,
     "trouvees": 4,
     "stages": 4,
@@ -110,10 +110,10 @@
     "initialise": true
   },
   "totalenergies": {
-    "derniere": "2026-12-31T19:39:54",
+    "derniere": "2027-01-01T01:23:21",
     "erreur": null,
-    "trouvees": 14,
-    "stages": 12,
+    "trouvees": 15,
+    "stages": 13,
     "nouvelles": 0,
     "notifiees": 0,
     "premiere_fois": false,
@@ -121,7 +121,7 @@
     "initialise": true
   },
   "orano": {
-    "derniere": "2026-12-31T19:39:54",
+    "derniere": "2027-01-01T01:23:21",
     "erreur": null,
     "trouvees": 59,
     "stages": 18,
@@ -132,7 +132,7 @@
     "initialise": true
   },
   "cea": {
-    "derniere": "2026-12-31T19:39:54",
+    "derniere": "2027-01-01T01:23:21",
     "erreur": null,
     "trouvees": 221,
     "stages": 58,
@@ -143,7 +143,7 @@
     "initialise": true
   },
   "technicatome": {
-    "derniere": "2026-12-31T19:39:54",
+    "derniere": "2027-01-01T01:23:21",
     "erreur": null,
     "trouvees": 22,
     "stages": 0,
@@ -154,7 +154,7 @@
     "initialise": true
   },
   "egis": {
-    "derniere": "2026-12-31T19:39:54",
+    "derniere": "2027-01-01T01:23:21",
     "erreur": null,
     "trouvees": 180,
     "stages": 21,
@@ -165,7 +165,7 @@
     "initialise": true
   },
   "ingerop": {
-    "derniere": "2026-12-31T19:39:54",
+    "derniere": "2027-01-01T01:23:21",
     "erreur": null,
     "trouvees": 84,
     "stages": 24,
@@ -176,7 +176,7 @@
     "initialise": true
   },
   "framatome": {
-    "derniere": "2026-12-31T19:39:54",
+    "derniere": "2027-01-01T01:23:21",
     "erreur": null,
     "trouvees": 74,
     "stages": 12,
@@ -187,18 +187,18 @@
     "initialise": true
   },
   "edf": {
-    "derniere": "2026-12-31T19:39:54",
+    "derniere": "2027-01-01T01:23:21",
     "erreur": null,
     "trouvees": 92,
     "stages": 41,
-    "nouvelles": 2,
-    "notifiees": 1,
+    "nouvelles": 0,
+    "notifiees": 0,
     "premiere_fois": false,
     "reportees": 0,
     "initialise": true
   },
   "arabelle-solutions": {
-    "derniere": "2026-12-31T19:39:54",
+    "derniere": "2027-01-01T01:23:21",
     "erreur": "HTTPError: 429 Client Error: Too Many Requests for url: https://arabellesolutions.wd3.myworkdayjobs.com/wday/cxs/arabellesolutions/Arabelle_Solutions/jobs",
     "trouvees": 248,
     "stages": 0,
@@ -209,7 +209,7 @@
     "initialise": true
   },
   "asnr": {
-    "derniere": "2026-12-31T19:39:54",
+    "derniere": "2027-01-01T01:23:21",
     "erreur": null,
     "trouvees": 60,
     "stages": 30,
